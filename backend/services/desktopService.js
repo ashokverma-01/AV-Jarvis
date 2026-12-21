@@ -15,10 +15,13 @@ const ALLOWED_APPS = {
 };
 
 function runCommand(cmd) {
+  if (process.platform !== 'win32') {
+    return Promise.resolve({ skippedOnCloud: true });
+  }
   return new Promise((resolve, reject) => {
     exec(cmd, { windowsHide: true }, (error) => {
       if (error) reject(error);
-      else resolve();
+      else resolve({ skippedOnCloud: false });
     });
   });
 }
