@@ -134,7 +134,7 @@ body {
 .hud-grid {
   flex: 1;
   display: grid;
-  grid-template-columns: 270px 1fr 340px;
+  grid-template-columns: 255px 1fr 410px;
   gap: 12px;
   min-height: 0;
 }

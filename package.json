@@ -9,6 +9,8 @@
     "dev:frontend": "npm --prefix frontend run dev",
     "dev:electron": "wait-on http://localhost:5173 http://localhost:5000/api/health && electron .",
     "build:frontend": "npm --prefix frontend run build",
+    "build:render": "npm --prefix frontend install && npm --prefix frontend run build && npm --prefix backend install",
+    "start:render": "node backend/server.js",
     "start": "electron ."
   },
   "main": "electron/main.js",

@@ -1,4 +1,5 @@
 require('dotenv').config();
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -16,8 +17,8 @@ const PORT = process.env.PORT || 5000;
 
 connectDB();
 
-app.use(helmet());
-app.use(cors({ origin: 'http://localhost:5173' }));
+app.use(helmet({ contentSecurityPolicy: false }));
+app.use(cors({ origin: process.env.FRONTEND_URL || 'http://localhost:5173' }));
 app.use(express.json({ limit: '5mb' }));
 
 app.use('/api/health', healthRoutes);
@@ -26,6 +27,14 @@ app.use('/api/gmail', gmailRoutes);
 app.use('/api/tts', ttsRoutes);
 app.use('/api/memories', memoryRoutes);
 app.use('/api/logs', logsRoutes);
+
+if (process.env.NODE_ENV === 'production') {
+  const distPath = path.join(__dirname, '../frontend/dist');
+  app.use(express.static(distPath));
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(distPath, 'index.html'));
+  });
+}
 
 app.use(notFound);
 app.use(errorHandler);

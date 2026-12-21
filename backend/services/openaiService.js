@@ -1,4 +1,5 @@
 const OpenAI = require('openai');
+const Memory = require('../models/Memory');
 const {
   openWebsite,
   openApplication,
@@ -20,11 +21,16 @@ const PERSONALITY_PROMPTS = {
     'Be witty, playful, humorous, and lighthearted while still being helpful.',
 };
 
-function buildSystemPrompt(personality = 'friendly') {
+function buildSystemPrompt(personality = 'friendly', memories = []) {
   const tone = PERSONALITY_PROMPTS[personality] || PERSONALITY_PROMPTS.friendly;
+  const memoryBlock =
+    memories.length > 0
+      ? `\nUser Long-Term Memories:\n${memories.map((m) => `- ${m.key}: ${m.value}`).join('\n')}`
+      : '';
+
   return `You are AV JARVIS AI, an advanced female personal desktop AI assistant running on Windows 11.
 Always speak in a natural female persona (in Hindi/Hinglish always use feminine grammar like "kar rahi hoon", "bata rahi hoon", never "kar raha hoon").
-Personality: ${tone}
+Personality: ${tone}${memoryBlock}
 If the user asks to open a website, open an application, search Google, send a WhatsApp message, or read/send emails, use the available tools.`;
 }
 
@@ -218,8 +224,10 @@ async function generateChatReply({ messages, model, imageBase64, personality = '
     };
   });
 
+  const memories = await Memory.find().sort({ updatedAt: -1 }).limit(15).lean().catch(() => []);
+
   const formattedMessages = [
-    { role: 'system', content: buildSystemPrompt(personality) },
+    { role: 'system', content: buildSystemPrompt(personality, memories) },
     ...recentMessages,
   ];
 
