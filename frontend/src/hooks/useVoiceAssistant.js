@@ -181,15 +181,19 @@ export function useVoiceAssistant({ onFinalTranscript, lang = 'en-IN' }) {
     if (!window.speechSynthesis) return;
     const utterance = new SpeechSynthesisUtterance(cleanText);
     const voices = window.speechSynthesis.getVoices();
-    const femaleVoice = voices.find((v) =>
-      /heera|zira|samantha|victoria|karen|moira|tessa|female|google uk english female/i.test(
-        v.name
-      )
-    );
+    const femaleVoice =
+      voices.find((v) => /lekha|veena|raveena|heera|neerja|swara/i.test(v.name)) ||
+      voices.find((v) =>
+        /samantha|zira|victoria|karen|moira|tessa|female|google uk english female/i.test(
+          v.name
+        )
+      );
     if (femaleVoice) {
       utterance.voice = femaleVoice;
+      utterance.lang = femaleVoice.lang;
+    } else {
+      utterance.lang = lang;
     }
-    utterance.lang = lang;
     utterance.rate = 1.0;
     utterance.pitch = 1.05;
     utterance.onstart = () => {

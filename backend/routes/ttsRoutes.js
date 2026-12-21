@@ -28,9 +28,10 @@ router.post('/', async (req, res, next) => {
         },
         body: JSON.stringify({
           text: text.trim(),
-          model_id: 'eleven_turbo_v2_5',
+          model_id: 'eleven_flash_v2_5',
+          optimize_streaming_latency: 4,
           voice_settings: {
-            stability: 0.5,
+            stability: 0.55,
             similarity_boost: 0.75,
           },
         }),
