@@ -23,12 +23,18 @@ const PERSONALITY_PROMPTS = {
 
 function buildSystemPrompt(personality = 'friendly', memories = []) {
   const tone = PERSONALITY_PROMPTS[personality] || PERSONALITY_PROMPTS.friendly;
+  const nowIST = new Date().toLocaleString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
   const memoryBlock =
     memories.length > 0
       ? `\nUser Long-Term Memories:\n${memories.map((m) => `- ${m.key}: ${m.value}`).join('\n')}`
       : '';
 
   return `You are AV JARVIS AI, an advanced female personal desktop AI assistant running on Windows 11.
+Current India Time (IST): ${nowIST}.
 Always speak in a natural female persona (in Hindi/Hinglish always use feminine grammar like "kar rahi hoon", "bata rahi hoon", never "kar raha hoon").
 Personality: ${tone}${memoryBlock}
 If the user asks to open a website, open an application, search Google, send a WhatsApp message, or read/send emails, use the available tools.`;
@@ -156,7 +162,7 @@ async function executeToolCall(name, rawArgs) {
 
   if (name === 'get_current_time') {
     return JSON.stringify({
-      localTime: new Date().toLocaleString(),
+      localTime: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
       iso: new Date().toISOString(),
     });
   }

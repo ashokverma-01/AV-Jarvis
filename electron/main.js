@@ -23,7 +23,7 @@ function createMainWindow() {
   if (isDev) {
     mainWindow.loadURL('http://localhost:5173');
   } else {
-    mainWindow.loadFile(path.join(__dirname, '../frontend/dist/index.html'));
+    mainWindow.loadURL('https://av-jarvis.onrender.com/');
   }
 }
 

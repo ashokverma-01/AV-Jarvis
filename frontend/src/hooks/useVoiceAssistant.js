@@ -86,6 +86,14 @@ export function useVoiceAssistant({ onFinalTranscript, lang = 'en-IN' }) {
     } else {
       setIsHandsFree(true);
       handsFreeRef.current = true;
+      if (!audioRef.current) {
+        audioRef.current = new Audio();
+      }
+      // Unlock mobile Safari/Chrome audio on user tap
+      audioRef.current.src =
+        'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+      audioRef.current.play().catch(() => {});
+
       if (window.speechSynthesis) {
         window.speechSynthesis.cancel();
         const unlock = new SpeechSynthesisUtterance('Jarvis online');
@@ -128,8 +136,11 @@ export function useVoiceAssistant({ onFinalTranscript, lang = 'en-IN' }) {
       if (res.ok) {
         const blob = await res.blob();
         const url = URL.createObjectURL(blob);
-        const audio = new Audio(url);
-        audioRef.current = audio;
+        if (!audioRef.current) {
+          audioRef.current = new Audio();
+        }
+        const audio = audioRef.current;
+        audio.src = url;
         audio.onplay = () => {
           setIsSpeaking(true);
           speakingRef.current = true;

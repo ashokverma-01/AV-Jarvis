@@ -1,0 +1,17 @@
+{
+  "name": "AV JARVIS AI",
+  "short_name": "JARVIS AI",
+  "description": "Personal AI Assistant with Voice, Vision, and Automation",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#040812",
+  "theme_color": "#040812",
+  "icons": [
+    {
+      "src": "/jarvis-avatar.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

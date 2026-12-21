@@ -3,12 +3,25 @@ import { Camera, CameraOff, Mic, MicOff, Send, Volume2 } from 'lucide-react';
 import { getChatHistory, sendChatMessage } from '../services/api.js';
 import { useVoiceAssistant } from '../hooks/useVoiceAssistant.js';
 
+function getOrCreateSessionId() {
+  let id = localStorage.getItem('jarvis_session_id');
+  if (!id) {
+    id =
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `user_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    localStorage.setItem('jarvis_session_id', id);
+  }
+  return id;
+}
+
 export default function ChatPanel({
   onSpeakingChange,
   handsFreeSignal = 0,
   onHandsFreeChange,
   personality = 'friendly',
 }) {
+  const [sessionId] = useState(getOrCreateSessionId);
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -73,7 +86,12 @@ export default function ChatPanel({
         trimmed
       );
       const imageBase64 = needsVision ? captureFrame() : null;
-      const data = await sendChatMessage({ message: trimmed, imageBase64, personality });
+      const data = await sendChatMessage({
+        message: trimmed,
+        sessionId,
+        imageBase64,
+        personality,
+      });
       setMessages((prev) => [
         ...prev,
         { id: Date.now() + 1, role: 'ai', text: data.reply },
@@ -138,7 +156,7 @@ export default function ChatPanel({
   }, [handsFreeSignal]);
 
   useEffect(() => {
-    getChatHistory('default')
+    getChatHistory(sessionId)
       .then((data) => {
         if (Array.isArray(data.messages)) {
           setMessages(
