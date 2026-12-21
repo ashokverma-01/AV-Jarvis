@@ -1,0 +1,273 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Camera, CameraOff, Mic, MicOff, Send, Volume2 } from 'lucide-react';
+import { getChatHistory, sendChatMessage } from '../services/api.js';
+import { useVoiceAssistant } from '../hooks/useVoiceAssistant.js';
+
+export default function ChatPanel({
+  onSpeakingChange,
+  handsFreeSignal = 0,
+  onHandsFreeChange,
+  personality = 'friendly',
+}) {
+  const [input, setInput] = useState('');
+  const [messages, setMessages] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isCameraOn, setIsCameraOn] = useState(false);
+  const bottomRef = useRef(null);
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+  const cameraOnRef = useRef(false);
+  cameraOnRef.current = isCameraOn;
+
+  const captureFrame = useCallback(() => {
+    const video = videoRef.current;
+    if (!video || !cameraOnRef.current || video.readyState < 2) return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = 320;
+    canvas.height = 240;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.5);
+  }, []);
+
+  const toggleCamera = useCallback(async () => {
+    if (isCameraOn) {
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+      setIsCameraOn(false);
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      streamRef.current = stream;
+      setIsCameraOn(true);
+      setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+      }, 50);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        { id: Date.now(), role: 'ai', text: 'Camera permission denied or unavailable.' },
+      ]);
+    }
+  }, [isCameraOn]);
+
+  useEffect(() => {
+    return () => {
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+    };
+  }, []);
+
+  const sendMessageText = useCallback(async (text, shouldSpeak = false, speakFn) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+
+    const userMsg = { id: Date.now(), role: 'user', text: trimmed };
+    setMessages((prev) => [...prev, userMsg]);
+    setIsLoading(true);
+
+    try {
+      const needsVision = /dekh|dikha|kapde|shirt|face|camera|look|see|wearing|pehna|kaisa|photo|image/i.test(
+        trimmed
+      );
+      const imageBase64 = needsVision ? captureFrame() : null;
+      const data = await sendChatMessage({ message: trimmed, imageBase64, personality });
+      setMessages((prev) => [
+        ...prev,
+        { id: Date.now() + 1, role: 'ai', text: data.reply },
+      ]);
+      if (shouldSpeak && speakFn) {
+        speakFn(data.reply);
+      }
+    } catch (error) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: Date.now() + 1,
+          role: 'ai',
+          text: `Error: ${error.message}`,
+        },
+      ]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const speakRef = useRef(null);
+
+  const handleVoiceResult = useCallback(
+    (transcript) => {
+      sendMessageText(transcript, true, speakRef.current);
+    },
+    [sendMessageText]
+  );
+
+  const {
+    isListening,
+    isHandsFree,
+    isSpeaking,
+    startListening,
+    stopListening,
+    toggleHandsFree,
+    speak,
+    stopSpeaking,
+  } = useVoiceAssistant({ onFinalTranscript: handleVoiceResult });
+
+  speakRef.current = speak;
+
+  useEffect(() => {
+    onSpeakingChange?.(isSpeaking);
+  }, [isSpeaking, onSpeakingChange]);
+
+  useEffect(() => {
+    onHandsFreeChange?.(isHandsFree);
+  }, [isHandsFree, onHandsFreeChange]);
+
+  const firstSignalRef = useRef(true);
+  useEffect(() => {
+    if (firstSignalRef.current) {
+      firstSignalRef.current = false;
+      return;
+    }
+    if (!isHandsFree && !isCameraOn) {
+      toggleCamera();
+    }
+    toggleHandsFree();
+  }, [handsFreeSignal]);
+
+  useEffect(() => {
+    getChatHistory('default')
+      .then((data) => {
+        if (Array.isArray(data.messages)) {
+          setMessages(
+            data.messages.map((m, idx) => ({
+              id: m._id || idx,
+              role: m.role === 'assistant' ? 'ai' : 'user',
+              text: m.content,
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, isLoading]);
+
+  function handleSend(e) {
+    e.preventDefault();
+    if (!input.trim() || isLoading) return;
+    const text = input;
+    setInput('');
+    sendMessageText(text, false);
+  }
+
+  return (
+    <section className="hud-panel">
+      <div className="panel-header">
+        <span>Live Conversation</span>
+        <span>
+          {isListening
+            ? 'LISTENING...'
+            : isSpeaking
+            ? 'SPEAKING...'
+            : isLoading
+            ? 'THINKING...'
+            : 'READY'}
+        </span>
+      </div>
+
+      {isCameraOn && (
+        <div style={{ marginBottom: '10px', borderRadius: '10px', overflow: 'hidden', border: '1px solid rgba(56, 189, 248, 0.35)' }}>
+          <video
+            ref={videoRef}
+            autoPlay
+            playsInline
+            muted
+            style={{
+              width: '100%',
+              maxHeight: '140px',
+              objectFit: 'cover',
+              display: 'block',
+              transform: 'scaleX(-1)',
+            }}
+          />
+        </div>
+      )}
+
+      <div className="chat-messages">
+        {messages.length === 0 ? (
+          <div className="chat-welcome">
+            <h3>SYSTEM READY</h3>
+            <p>
+              Connected to AV JARVIS AI Brain. Type a message or click the Mic
+              button to speak.
+            </p>
+          </div>
+        ) : (
+          messages.map((msg) => (
+            <div key={msg.id} className={`chat-bubble ${msg.role}`}>
+              {msg.text}
+            </div>
+          ))
+        )}
+        {isLoading && (
+          <div className="chat-bubble ai">Processing your request...</div>
+        )}
+        <div ref={bottomRef} />
+      </div>
+
+      <form className="chat-input-bar" onSubmit={handleSend}>
+        <input
+          type="text"
+          placeholder="Type a message or click Mic to speak..."
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          disabled={isLoading}
+        />
+        {isSpeaking && (
+          <button
+            type="button"
+            className="icon-btn"
+            title="Stop speaking"
+            onClick={stopSpeaking}
+          >
+            <Volume2 size={15} />
+          </button>
+        )}
+        <button
+          type="button"
+          className="icon-btn"
+          title={isCameraOn ? 'Turn off camera' : 'Turn on Jarvis Vision'}
+          onClick={toggleCamera}
+          style={
+            isCameraOn
+              ? { borderColor: '#10b981', color: '#6ee7b7' }
+              : undefined
+          }
+        >
+          {isCameraOn ? <CameraOff size={15} /> : <Camera size={15} />}
+        </button>
+        <button
+          type="button"
+          className="icon-btn"
+          title={isListening ? 'Stop listening' : 'Speak to Jarvis'}
+          onClick={isListening ? stopListening : startListening}
+          style={
+            isListening
+              ? { borderColor: '#f43f5e', color: '#f43f5e' }
+              : undefined
+          }
+        >
+          {isListening ? <MicOff size={15} /> : <Mic size={15} />}
+        </button>
+        <button type="submit" className="icon-btn" title="Send" disabled={isLoading}>
+          <Send size={15} />
+        </button>
+      </form>
+    </section>
+  );
+}

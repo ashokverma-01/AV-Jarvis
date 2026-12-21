@@ -1,0 +1,93 @@
+const { exec } = require('child_process');
+const path = require('path');
+const fs = require('fs');
+const AuditLog = require('../models/AuditLog');
+
+const ALLOWED_APPS = {
+  chrome: 'start chrome',
+  notepad: 'start notepad',
+  calculator: 'start calc',
+  calc: 'start calc',
+  vscode: 'start code',
+  code: 'start code',
+  explorer: 'start explorer',
+  settings: 'start ms-settings:',
+};
+
+function runCommand(cmd) {
+  return new Promise((resolve, reject) => {
+    exec(cmd, { windowsHide: true }, (error) => {
+      if (error) reject(error);
+      else resolve();
+    });
+  });
+}
+
+async function openWebsite(url) {
+  if (!url || (!url.startsWith('http://') && !url.startsWith('https://'))) {
+    await AuditLog.create({ action: 'open_website', target: String(url), status: 'blocked', details: 'Invalid URL scheme' });
+    return { success: false, message: 'Only http:// or https:// URLs are allowed.' };
+  }
+
+  await runCommand(`start "" "${url}"`);
+  await AuditLog.create({ action: 'open_website', target: url, status: 'success' });
+  return { success: true, message: `Opened website: ${url}` };
+}
+
+async function openApplication(appName) {
+  const key = String(appName || '').toLowerCase().trim();
+  const cmd = ALLOWED_APPS[key];
+
+  if (!cmd) {
+    await AuditLog.create({ action: 'open_application', target: key, status: 'blocked', details: 'App not in allowlist' });
+    return {
+      success: false,
+      message: `Application "${appName}" is not in the approved list. Allowed: ${Object.keys(ALLOWED_APPS).join(', ')}`,
+    };
+  }
+
+  await runCommand(cmd);
+  await AuditLog.create({ action: 'open_application', target: key, status: 'success' });
+  return { success: true, message: `Opened application: ${key}` };
+}
+
+async function searchFiles(query, folder = 'Desktop') {
+  const userHome = process.env.USERPROFILE || 'C:\\Users';
+  const baseDir = path.join(userHome, folder);
+
+  if (!fs.existsSync(baseDir)) {
+    return { success: false, message: `Folder not found: ${baseDir}` };
+  }
+
+  const matches = [];
+  const entries = fs.readdirSync(baseDir, { withFileTypes: true });
+  for (const entry of entries) {
+    if (entry.name.toLowerCase().includes(String(query || '').toLowerCase())) {
+      matches.push(path.join(baseDir, entry.name));
+    }
+    if (matches.length >= 10) break;
+  }
+
+  await AuditLog.create({ action: 'search_files', target: `${folder}:${query}`, status: 'success', details: `Found ${matches.length}` });
+  return { success: true, matches };
+}
+
+async function googleSearch(query) {
+  const url = `https://www.google.com/search?q=${encodeURIComponent(String(query || '').trim())}`;
+  await runCommand(`start "" "${url}"`);
+  await AuditLog.create({ action: 'google_search', target: query, status: 'success' });
+  return { success: true, message: `Searched Google for: ${query}`, url };
+}
+
+async function sendWhatsappMessage(phone, message) {
+  const cleanPhone = String(phone || '').replace(/[^\d]/g, '');
+  if (!cleanPhone) {
+    return { success: false, message: 'Valid phone number with country code is required (e.g., 919876543210).' };
+  }
+  const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(String(message || ''))}`;
+  await runCommand(`start "" "${url}"`);
+  await AuditLog.create({ action: 'whatsapp_message', target: cleanPhone, status: 'success' });
+  return { success: true, message: `Opened WhatsApp chat for ${cleanPhone} with your message ready to send.` };
+}
+
+module.exports = { openWebsite, openApplication, searchFiles, googleSearch, sendWhatsappMessage };

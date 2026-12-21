@@ -1,0 +1,216 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+export function useVoiceAssistant({ onFinalTranscript, lang = 'en-IN' }) {
+  const [isListening, setIsListening] = useState(false);
+  const [isHandsFree, setIsHandsFree] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const recognitionRef = useRef(null);
+  const handsFreeRef = useRef(false);
+  const speakingRef = useRef(false);
+
+  handsFreeRef.current = isHandsFree;
+  speakingRef.current = isSpeaking;
+
+  useEffect(() => {
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) return;
+
+    const recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = false;
+    recognition.lang = lang;
+
+    recognition.onresult = (event) => {
+      const lastResult = event.results[event.results.length - 1];
+      const transcript = lastResult?.[0]?.transcript?.trim();
+      if (!transcript) return;
+
+      if (handsFreeRef.current) {
+        onFinalTranscript?.(transcript);
+      } else {
+        onFinalTranscript?.(transcript);
+        recognition.stop();
+      }
+    };
+
+    recognition.onerror = () => {
+      if (!handsFreeRef.current) {
+        setIsListening(false);
+      }
+    };
+
+    recognition.onend = () => {
+      if (handsFreeRef.current && !speakingRef.current) {
+        try {
+          recognition.start();
+        } catch {
+          setIsListening(false);
+        }
+      } else {
+        setIsListening(false);
+      }
+    };
+
+    recognitionRef.current = recognition;
+
+    return () => {
+      recognition.abort();
+    };
+  }, [lang, onFinalTranscript]);
+
+  const startListening = useCallback(() => {
+    if (!recognitionRef.current || isListening) return;
+    window.speechSynthesis?.cancel();
+    setIsSpeaking(false);
+    setIsListening(true);
+    try {
+      recognitionRef.current.start();
+    } catch {
+      // Ignore if already started
+    }
+  }, [isListening]);
+
+  const stopListening = useCallback(() => {
+    setIsHandsFree(false);
+    handsFreeRef.current = false;
+    if (!recognitionRef.current) return;
+    recognitionRef.current.stop();
+    setIsListening(false);
+  }, []);
+
+  const toggleHandsFree = useCallback(() => {
+    if (handsFreeRef.current) {
+      stopListening();
+    } else {
+      setIsHandsFree(true);
+      handsFreeRef.current = true;
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        const unlock = new SpeechSynthesisUtterance('Jarvis online');
+        unlock.lang = lang;
+        unlock.volume = 0.8;
+        window.speechSynthesis.speak(unlock);
+      }
+      startListening();
+    }
+  }, [lang, startListening, stopListening]);
+
+  const audioRef = useRef(null);
+
+  const speak = useCallback(async (text) => {
+    if (!text) return;
+    window.speechSynthesis?.cancel();
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    if (recognitionRef.current && handsFreeRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch {
+        // Ignore
+      }
+    }
+    const cleanText = text
+      .replace(/[*_`#]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    try {
+      const res = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: cleanText }),
+      });
+
+      if (res.ok) {
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        audioRef.current = audio;
+        audio.onplay = () => {
+          setIsSpeaking(true);
+          speakingRef.current = true;
+        };
+        audio.onended = () => {
+          URL.revokeObjectURL(url);
+          setIsSpeaking(false);
+          speakingRef.current = false;
+          if (handsFreeRef.current && recognitionRef.current) {
+            try {
+              recognitionRef.current.start();
+              setIsListening(true);
+            } catch {
+              // Already running
+            }
+          }
+        };
+        await audio.play();
+        return;
+      }
+    } catch {
+      // Fallback to browser speechSynthesis
+    }
+
+    if (!window.speechSynthesis) return;
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+    const voices = window.speechSynthesis.getVoices();
+    const femaleVoice = voices.find((v) =>
+      /heera|zira|samantha|victoria|karen|moira|tessa|female|google uk english female/i.test(
+        v.name
+      )
+    );
+    if (femaleVoice) {
+      utterance.voice = femaleVoice;
+    }
+    utterance.lang = lang;
+    utterance.rate = 1.0;
+    utterance.pitch = 1.05;
+    utterance.onstart = () => {
+      setIsSpeaking(true);
+      speakingRef.current = true;
+    };
+    utterance.onend = () => {
+      setIsSpeaking(false);
+      speakingRef.current = false;
+      if (handsFreeRef.current && recognitionRef.current) {
+        try {
+          recognitionRef.current.start();
+          setIsListening(true);
+        } catch {
+          // Already running
+        }
+      }
+    };
+    utterance.onerror = () => {
+      setIsSpeaking(false);
+      speakingRef.current = false;
+    };
+    setTimeout(() => {
+      window.speechSynthesis.speak(utterance);
+    }, 60);
+  }, [lang]);
+
+  const stopSpeaking = useCallback(() => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    window.speechSynthesis?.cancel();
+    setIsSpeaking(false);
+    speakingRef.current = false;
+  }, []);
+
+  return {
+    isListening,
+    isHandsFree,
+    isSpeaking,
+    startListening,
+    stopListening,
+    toggleHandsFree,
+    speak,
+    stopSpeaking,
+  };
+}

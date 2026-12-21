@@ -1,0 +1,278 @@
+const OpenAI = require('openai');
+const {
+  openWebsite,
+  openApplication,
+  searchFiles,
+  googleSearch,
+  sendWhatsappMessage,
+} = require('./desktopService');
+const {
+  listRecentEmails,
+  sendEmail,
+} = require('../integrations/gmailService');
+
+const PERSONALITY_PROMPTS = {
+  friendly:
+    'Be warm, sweet, caring, and conversational like a helpful best friend.',
+  professional:
+    'Be crisp, formal, efficient, and executive-assistant style.',
+  funny:
+    'Be witty, playful, humorous, and lighthearted while still being helpful.',
+};
+
+function buildSystemPrompt(personality = 'friendly') {
+  const tone = PERSONALITY_PROMPTS[personality] || PERSONALITY_PROMPTS.friendly;
+  return `You are AV JARVIS AI, an advanced female personal desktop AI assistant running on Windows 11.
+Always speak in a natural female persona (in Hindi/Hinglish always use feminine grammar like "kar rahi hoon", "bata rahi hoon", never "kar raha hoon").
+Personality: ${tone}
+If the user asks to open a website, open an application, search Google, send a WhatsApp message, or read/send emails, use the available tools.`;
+}
+
+const TOOLS = [
+  {
+    type: 'function',
+    function: {
+      name: 'get_current_time',
+      description: 'Get the current local date and time on the user system.',
+      parameters: { type: 'object', properties: {} },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'open_website',
+      description: 'Open a website URL in the default browser on Windows 11.',
+      parameters: {
+        type: 'object',
+        properties: {
+          url: { type: 'string', description: 'Full URL starting with https:// or http://' },
+        },
+        required: ['url'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'open_application',
+      description: 'Open an approved Windows application (chrome, notepad, calculator, vscode, explorer, settings).',
+      parameters: {
+        type: 'object',
+        properties: {
+          appName: { type: 'string', description: 'Name of the application to open' },
+        },
+        required: ['appName'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'search_files',
+      description: 'Search files or folders in Desktop, Documents, or Downloads.',
+      parameters: {
+        type: 'object',
+        properties: {
+          query: { type: 'string', description: 'File or folder name to search for' },
+          folder: { type: 'string', description: 'Folder name: Desktop, Documents, or Downloads' },
+        },
+        required: ['query'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'google_search',
+      description: 'Search anything on Google in the browser.',
+      parameters: {
+        type: 'object',
+        properties: {
+          query: { type: 'string', description: 'Search query for Google' },
+        },
+        required: ['query'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'send_whatsapp_message',
+      description: 'Open WhatsApp with a pre-filled message to a phone number.',
+      parameters: {
+        type: 'object',
+        properties: {
+          phone: { type: 'string', description: 'Phone number with country code, e.g. 919876543210' },
+          message: { type: 'string', description: 'Message text to send' },
+        },
+        required: ['phone', 'message'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'read_emails',
+      description: 'Read recent emails from connected Gmail account.',
+      parameters: {
+        type: 'object',
+        properties: {
+          maxResults: { type: 'number', description: 'Number of recent emails to fetch (default 5)' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'send_email',
+      description: 'Send an email via connected Gmail account.',
+      parameters: {
+        type: 'object',
+        properties: {
+          to: { type: 'string', description: 'Recipient email address' },
+          subject: { type: 'string', description: 'Email subject' },
+          body: { type: 'string', description: 'Email body text' },
+        },
+        required: ['to', 'subject', 'body'],
+      },
+    },
+  },
+];
+
+async function executeToolCall(name, rawArgs) {
+  let args = {};
+  try {
+    args = rawArgs ? JSON.parse(rawArgs) : {};
+  } catch {
+    args = {};
+  }
+
+  if (name === 'get_current_time') {
+    return JSON.stringify({
+      localTime: new Date().toLocaleString(),
+      iso: new Date().toISOString(),
+    });
+  }
+  if (name === 'open_website') {
+    return JSON.stringify(await openWebsite(args.url));
+  }
+  if (name === 'open_application') {
+    return JSON.stringify(await openApplication(args.appName));
+  }
+  if (name === 'search_files') {
+    return JSON.stringify(await searchFiles(args.query, args.folder || 'Desktop'));
+  }
+  if (name === 'google_search') {
+    return JSON.stringify(await googleSearch(args.query));
+  }
+  if (name === 'send_whatsapp_message') {
+    return JSON.stringify(await sendWhatsappMessage(args.phone, args.message));
+  }
+  if (name === 'read_emails') {
+    return JSON.stringify(await listRecentEmails(args.maxResults || 5));
+  }
+  if (name === 'send_email') {
+    return JSON.stringify(await sendEmail({ to: args.to, subject: args.subject, body: args.body }));
+  }
+  return JSON.stringify({ error: `Unknown tool: ${name}` });
+}
+
+async function generateChatReply({ messages, model, imageBase64, personality = 'friendly' }) {
+  const geminiKey = process.env.GEMINI_API_KEY?.trim();
+  const openaiKey = process.env.OPENAI_API_KEY?.trim();
+
+  if (!geminiKey && !openaiKey) {
+    throw new Error(
+      'No API key configured. Add GEMINI_API_KEY or OPENAI_API_KEY in backend/.env and restart the backend.'
+    );
+  }
+
+  const useGemini = Boolean(geminiKey);
+  const client = new OpenAI({
+    apiKey: useGemini ? geminiKey : openaiKey,
+    maxRetries: 0,
+    ...(useGemini
+      ? { baseURL: 'https://generativelanguage.googleapis.com/v1beta/openai/' }
+      : {}),
+  });
+
+  const activeModel = useGemini
+    ? 'gemini-3.5-flash-lite'
+    : model || 'gpt-4o-mini';
+
+  const recentMessages = messages.slice(-6).map((m, idx, arr) => {
+    const isLastUser = idx === arr.length - 1 && m.role === 'user' && imageBase64;
+    if (isLastUser) {
+      return {
+        role: 'user',
+        content: [
+          { type: 'text', text: m.content },
+          { type: 'image_url', image_url: { url: imageBase64 } },
+        ],
+      };
+    }
+    return {
+      role: m.role,
+      content: m.content,
+    };
+  });
+
+  const formattedMessages = [
+    { role: 'system', content: buildSystemPrompt(personality) },
+    ...recentMessages,
+  ];
+
+  let response;
+  try {
+    response = await client.chat.completions.create({
+      model: activeModel,
+      messages: formattedMessages,
+      tools: TOOLS,
+      tool_choice: 'auto',
+      max_tokens: 150,
+    });
+  } catch (err) {
+    if (useGemini && (err.status === 503 || err.status === 429)) {
+      response = await client.chat.completions.create({
+        model: 'gemini-3.8-flash',
+        messages: formattedMessages,
+        tools: TOOLS,
+        tool_choice: 'auto',
+        max_tokens: 150,
+      });
+    } else {
+      throw err;
+    }
+  }
+
+  const choice = response.choices[0];
+  const assistantMessage = choice.message;
+
+  if (assistantMessage.tool_calls && assistantMessage.tool_calls.length > 0) {
+    const toolResults = await Promise.all(
+      assistantMessage.tool_calls.map(async (tc) => ({
+        role: 'tool',
+        tool_call_id: tc.id,
+        content: await executeToolCall(tc.function.name, tc.function.arguments),
+      }))
+    );
+
+    const toolMessages = [
+      ...formattedMessages,
+      assistantMessage,
+      ...toolResults,
+    ];
+
+    const followUp = await client.chat.completions.create({
+      model: activeModel,
+      messages: toolMessages,
+    });
+
+    return followUp.choices[0].message.content || '';
+  }
+
+  return assistantMessage.content || '';
+}
+
+module.exports = { generateChatReply };

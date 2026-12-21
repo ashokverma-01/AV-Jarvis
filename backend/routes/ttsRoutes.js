@@ -1,0 +1,54 @@
+const express = require('express');
+
+const router = express.Router();
+
+// Rachel (natural warm female voice)
+const DEFAULT_VOICE_ID = '21m00Tcm4TlvDq8ikWAM';
+
+router.post('/', async (req, res, next) => {
+  try {
+    const apiKey = process.env.ELEVENLABS_API_KEY?.trim();
+    if (!apiKey) {
+      return res.status(400).json({ message: 'ELEVENLABS_API_KEY not configured' });
+    }
+
+    const { text, voiceId = DEFAULT_VOICE_ID } = req.body;
+    if (!text || !text.trim()) {
+      return res.status(400).json({ message: 'Text is required' });
+    }
+
+    const response = await fetch(
+      `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`,
+      {
+        method: 'POST',
+        headers: {
+          'xi-api-key': apiKey,
+          'Content-Type': 'application/json',
+          Accept: 'audio/mpeg',
+        },
+        body: JSON.stringify({
+          text: text.trim(),
+          model_id: 'eleven_turbo_v2_5',
+          voice_settings: {
+            stability: 0.5,
+            similarity_boost: 0.75,
+          },
+        }),
+      }
+    );
+
+    if (!response.ok) {
+      const errText = await response.text();
+      console.error('ElevenLabs TTS error:', response.status, errText);
+      return res.status(response.status).json({ message: errText });
+    }
+
+    const arrayBuffer = await response.arrayBuffer();
+    res.set('Content-Type', 'audio/mpeg');
+    res.send(Buffer.from(arrayBuffer));
+  } catch (error) {
+    next(error);
+  }
+});
+
+module.exports = router;
