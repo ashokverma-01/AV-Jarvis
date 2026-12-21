@@ -12,7 +12,10 @@ router.post('/', async (req, res, next) => {
       return res.status(400).json({ message: 'ELEVENLABS_API_KEY not configured' });
     }
 
-    const { text, voiceId = DEFAULT_VOICE_ID } = req.body;
+    const {
+      text,
+      voiceId = process.env.ELEVENLABS_VOICE_ID?.trim() || DEFAULT_VOICE_ID,
+    } = req.body;
     if (!text || !text.trim()) {
       return res.status(400).json({ message: 'Text is required' });
     }
