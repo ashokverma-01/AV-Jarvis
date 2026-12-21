@@ -195,7 +195,7 @@ export function useVoiceAssistant({ onFinalTranscript, lang = 'en-IN' }) {
       utterance.lang = lang;
     }
     utterance.rate = 1.0;
-    utterance.pitch = 1.05;
+    utterance.pitch = 1.22;
     utterance.onstart = () => {
       setIsSpeaking(true);
       speakingRef.current = true;
