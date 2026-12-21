@@ -142,6 +142,7 @@ export function useVoiceAssistant({ onFinalTranscript, lang = 'en-IN' }) {
         }
         const audio = audioRef.current;
         audio.src = url;
+        audio.load();
         audio.onplay = () => {
           setIsSpeaking(true);
           speakingRef.current = true;
