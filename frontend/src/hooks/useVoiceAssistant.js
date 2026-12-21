@@ -62,6 +62,13 @@ export function useVoiceAssistant({ onFinalTranscript, lang = 'en-IN' }) {
 
   const startListening = useCallback(() => {
     if (!recognitionRef.current || isListening) return;
+    if (!audioRef.current) {
+      audioRef.current = new Audio();
+    }
+    audioRef.current.src =
+      'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+    audioRef.current.play().catch(() => {});
+
     window.speechSynthesis?.cancel();
     setIsSpeaking(false);
     setIsListening(true);
