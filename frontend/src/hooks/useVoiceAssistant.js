@@ -122,6 +122,7 @@ export function useVoiceAssistant({ onFinalTranscript, lang = 'en-IN' }) {
       }
     }
     const cleanText = text
+      .replace(/\p{Extended_Pictographic}/gu, '')
       .replace(/[*_`#]/g, '')
       .replace(/\s+/g, ' ')
       .trim();
