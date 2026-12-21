@@ -41,7 +41,7 @@ export function MemoryDashboard() {
         <Brain size={14} />
       </div>
 
-      <form onSubmit={handleAdd} style={{ display: 'flex', gap: '8px', marginBottom: '14px' }}>
+      <form onSubmit={handleAdd} style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '14px' }}>
         <input
           placeholder="Memory key (e.g. User Name)"
           value={keyInput}
