@@ -135,20 +135,24 @@ export function useVoiceAssistant({ onFinalTranscript, lang = 'en-IN' }) {
       });
 
       if (res.ok) {
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
+        const buffer = await res.arrayBuffer();
+        const bytes = new Uint8Array(buffer);
+        let binary = '';
+        for (let i = 0; i < bytes.byteLength; i++) {
+          binary += String.fromCharCode(bytes[i]);
+        }
+        const dataUrl = `data:audio/mpeg;base64,${btoa(binary)}`;
         if (!audioRef.current) {
           audioRef.current = new Audio();
         }
         const audio = audioRef.current;
-        audio.src = url;
+        audio.src = dataUrl;
         audio.load();
         audio.onplay = () => {
           setIsSpeaking(true);
           speakingRef.current = true;
         };
         audio.onended = () => {
-          URL.revokeObjectURL(url);
           setIsSpeaking(false);
           speakingRef.current = false;
           if (handsFreeRef.current && recognitionRef.current) {
