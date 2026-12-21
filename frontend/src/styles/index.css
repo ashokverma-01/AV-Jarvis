@@ -592,6 +592,30 @@ body {
 }
 
 @media (max-width: 640px) {
+  .hud-topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .brand {
+    justify-content: center;
+  }
+
+  .topbar-nav {
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .topbar-tab {
+    padding: 5px 9px;
+    font-size: 0.74rem;
+  }
+
+  .status-group {
+    justify-content: center;
+  }
+
   .hologram-stage {
     grid-template-columns: 1fr;
     gap: 12px;
