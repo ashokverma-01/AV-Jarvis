@@ -23,7 +23,7 @@ async function sendMessage(req, res, next) {
 
     conversation.messages.push({ role: 'user', content: message.trim() });
 
-    const reply = await generateChatReply({
+    const { reply, openUrl } = await generateChatReply({
       messages: conversation.messages,
       model,
       imageBase64,
@@ -35,6 +35,7 @@ async function sendMessage(req, res, next) {
 
     res.status(200).json({
       reply,
+      openUrl,
       sessionId,
       model,
     });

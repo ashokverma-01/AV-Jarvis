@@ -265,12 +265,22 @@ async function generateChatReply({ messages, model, imageBase64, personality = '
   const assistantMessage = choice.message;
 
   if (assistantMessage.tool_calls && assistantMessage.tool_calls.length > 0) {
+    let openUrl = null;
     const toolResults = await Promise.all(
-      assistantMessage.tool_calls.map(async (tc) => ({
-        role: 'tool',
-        tool_call_id: tc.id,
-        content: await executeToolCall(tc.function.name, tc.function.arguments),
-      }))
+      assistantMessage.tool_calls.map(async (tc) => {
+        const resultStr = await executeToolCall(tc.function.name, tc.function.arguments);
+        try {
+          const parsed = JSON.parse(resultStr);
+          if (parsed.url) openUrl = parsed.url;
+        } catch {
+          // Ignore
+        }
+        return {
+          role: 'tool',
+          tool_call_id: tc.id,
+          content: resultStr,
+        };
+      })
     );
 
     const toolMessages = [
@@ -284,10 +294,16 @@ async function generateChatReply({ messages, model, imageBase64, personality = '
       messages: toolMessages,
     });
 
-    return followUp.choices[0].message.content || '';
+    return {
+      reply: followUp.choices[0].message.content || '',
+      openUrl,
+    };
   }
 
-  return assistantMessage.content || '';
+  return {
+    reply: assistantMessage.content || '',
+    openUrl: null,
+  };
 }
 
 module.exports = { generateChatReply };

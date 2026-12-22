@@ -92,6 +92,9 @@ export default function ChatPanel({
         imageBase64,
         personality,
       });
+      if (data.openUrl) {
+        window.open(data.openUrl, '_blank', 'noopener,noreferrer');
+      }
       setMessages((prev) => [
         ...prev,
         { id: Date.now() + 1, role: 'ai', text: data.reply },
