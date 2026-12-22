@@ -97,7 +97,7 @@ export default function ChatPanel({
       }
       setMessages((prev) => [
         ...prev,
-        { id: Date.now() + 1, role: 'ai', text: data.reply },
+        { id: Date.now() + 1, role: 'ai', text: data.reply, openUrl: data.openUrl },
       ]);
       if (shouldSpeak && speakFn) {
         speakFn(data.reply);
@@ -231,7 +231,27 @@ export default function ChatPanel({
         ) : (
           messages.map((msg) => (
             <div key={msg.id} className={`chat-bubble ${msg.role}`}>
-              {msg.text}
+              <div>{msg.text}</div>
+              {msg.openUrl && (
+                <a
+                  href={msg.openUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    display: 'inline-block',
+                    marginTop: '8px',
+                    padding: '4px 10px',
+                    borderRadius: '8px',
+                    background: 'rgba(56, 189, 248, 0.2)',
+                    border: '1px solid rgba(56, 189, 248, 0.5)',
+                    color: '#7dd3fc',
+                    fontSize: '0.75rem',
+                    textDecoration: 'none',
+                  }}
+                >
+                  Open Link ↗
+                </a>
+              )}
             </div>
           ))
         )}
