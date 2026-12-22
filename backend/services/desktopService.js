@@ -34,7 +34,7 @@ async function openWebsite(url) {
 
   await runCommand(`start "" "${url}"`);
   await AuditLog.create({ action: 'open_website', target: url, status: 'success' });
-  return { success: true, message: `Opened website: ${url}` };
+  return { success: true, message: `Opened website: ${url}`, url };
 }
 
 async function openApplication(appName) {
