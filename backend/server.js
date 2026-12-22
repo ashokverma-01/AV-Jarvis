@@ -5,6 +5,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const { connectDB } = require('./config/db');
+const { initWhatsappBot } = require('./integrations/whatsappBot');
 const healthRoutes = require('./routes/healthRoutes');
 const chatRoutes = require('./routes/chatRoutes');
 const gmailRoutes = require('./routes/gmailRoutes');
@@ -46,4 +47,5 @@ app.use(errorHandler);
 
 app.listen(PORT, () => {
   console.log(`AV JARVIS Backend running on http://localhost:${PORT}`);
+  initWhatsappBot();
 });

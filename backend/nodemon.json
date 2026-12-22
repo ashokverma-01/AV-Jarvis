@@ -1,0 +1,3 @@
+{
+  "ignore": [".wwebjs_auth/*", ".wwebjs_cache/*", ".gmail_tokens.json"]
+}
