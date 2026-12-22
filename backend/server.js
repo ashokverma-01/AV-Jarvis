@@ -11,6 +11,8 @@ const gmailRoutes = require('./routes/gmailRoutes');
 const ttsRoutes = require('./routes/ttsRoutes');
 const memoryRoutes = require('./routes/memoryRoutes');
 const logsRoutes = require('./routes/logsRoutes');
+const reminderRoutes = require('./routes/reminderRoutes');
+const authRoutes = require('./routes/authRoutes');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 
 const app = express();
@@ -28,6 +30,8 @@ app.use('/api/gmail', gmailRoutes);
 app.use('/api/tts', ttsRoutes);
 app.use('/api/memories', memoryRoutes);
 app.use('/api/logs', logsRoutes);
+app.use('/api/reminders', reminderRoutes);
+app.use('/api/auth', authRoutes);
 
 const distPath = path.join(__dirname, '../frontend/dist');
 if (fs.existsSync(distPath)) {

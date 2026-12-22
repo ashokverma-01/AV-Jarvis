@@ -1,5 +1,6 @@
 const OpenAI = require('openai');
 const Memory = require('../models/Memory');
+const Reminder = require('../models/Reminder');
 const {
   openWebsite,
   openApplication,
@@ -8,6 +9,8 @@ const {
   youtubeSearch,
   openCalendar,
   sendWhatsappMessage,
+  readClipboard,
+  takeScreenshot,
 } = require('./desktopService');
 const {
   listRecentEmails,
@@ -180,6 +183,37 @@ const TOOLS = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'read_clipboard',
+      description: 'Read text currently copied in the Windows 11 clipboard.',
+      parameters: { type: 'object', properties: {} },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'take_screenshot',
+      description: 'Take a screenshot of the Windows 11 desktop and save it to Desktop.',
+      parameters: { type: 'object', properties: {} },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'schedule_reminder',
+      description: 'Schedule a reminder or follow-up task.',
+      parameters: {
+        type: 'object',
+        properties: {
+          title: { type: 'string', description: 'Reminder title' },
+          minutesFromNow: { type: 'number', description: 'Minutes from now to schedule (default 30)' },
+        },
+        required: ['title'],
+      },
+    },
+  },
 ];
 
 async function executeToolCall(name, rawArgs) {
@@ -222,6 +256,18 @@ async function executeToolCall(name, rawArgs) {
   }
   if (name === 'send_email') {
     return JSON.stringify(await sendEmail({ to: args.to, subject: args.subject, body: args.body }));
+  }
+  if (name === 'read_clipboard') {
+    return JSON.stringify(await readClipboard());
+  }
+  if (name === 'take_screenshot') {
+    return JSON.stringify(await takeScreenshot());
+  }
+  if (name === 'schedule_reminder') {
+    const mins = Number(args.minutesFromNow) || 30;
+    const scheduledAt = new Date(Date.now() + mins * 60000);
+    await Reminder.create({ title: args.title, scheduledAt, type: 'reminder' });
+    return JSON.stringify({ success: true, message: `Reminder "${args.title}" scheduled for ${scheduledAt.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata' })}.` });
   }
   return JSON.stringify({ error: `Unknown tool: ${name}` });
 }

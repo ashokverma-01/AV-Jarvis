@@ -109,6 +109,40 @@ async function sendWhatsappMessage(phone, message) {
   return { success: true, message: `Opened WhatsApp chat for ${cleanPhone} with your message ready to send.` };
 }
 
+async function readClipboard() {
+  if (process.platform !== 'win32') {
+    return { success: false, message: 'Clipboard access is only available on local Windows 11.' };
+  }
+  return new Promise((resolve) => {
+    exec('powershell -NoProfile -Command "Get-Clipboard"', { windowsHide: true }, async (error, stdout) => {
+      if (error) {
+        resolve({ success: false, message: 'Could not read clipboard.' });
+        return;
+      }
+      await AuditLog.create({ action: 'read_clipboard', target: 'clipboard', status: 'success' });
+      resolve({ success: true, content: stdout.trim() || '(Clipboard is empty)' });
+    });
+  });
+}
+
+async function takeScreenshot() {
+  if (process.platform !== 'win32') {
+    return { success: false, message: 'Screenshots are only available on local Windows 11.' };
+  }
+  const filePath = path.join(process.env.USERPROFILE || 'C:\\Users', 'Desktop', `jarvis-screenshot-${Date.now()}.png`);
+  const psScript = `Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp=New-Object System.Drawing.Bitmap $b.Width,$b.Height; $g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size); $bmp.Save('${filePath}');`;
+  return new Promise((resolve) => {
+    exec(`powershell -NoProfile -Command "${psScript}"`, { windowsHide: true }, async (error) => {
+      if (error) {
+        resolve({ success: false, message: 'Could not capture screenshot.' });
+        return;
+      }
+      await AuditLog.create({ action: 'take_screenshot', target: filePath, status: 'success' });
+      resolve({ success: true, message: `Screenshot saved to ${filePath}` });
+    });
+  });
+}
+
 module.exports = {
   openWebsite,
   openApplication,
@@ -117,4 +151,6 @@ module.exports = {
   youtubeSearch,
   openCalendar,
   sendWhatsappMessage,
+  readClipboard,
+  takeScreenshot,
 };
