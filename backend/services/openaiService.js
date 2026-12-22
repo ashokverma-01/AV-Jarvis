@@ -143,11 +143,14 @@ const TOOLS = [
     type: 'function',
     function: {
       name: 'send_whatsapp_message',
-      description: 'Open WhatsApp with a pre-filled message to a phone number.',
+      description: 'Send a WhatsApp message to a contact by their name or phone number.',
       parameters: {
         type: 'object',
         properties: {
-          phone: { type: 'string', description: 'Phone number with country code, e.g. 919876543210' },
+          phone: {
+            type: 'string',
+            description: 'Contact name (e.g. Rohit Sharma) OR exact phone number given by the user. NEVER invent a dummy number.',
+          },
           message: { type: 'string', description: 'Message text to send' },
         },
         required: ['phone', 'message'],
