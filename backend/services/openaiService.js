@@ -38,7 +38,7 @@ Current India Time (IST): ${nowIST}.
 Always speak in a natural female persona (in Hindi/Hinglish always use feminine grammar like "kar rahi hoon", "bata rahi hoon", never "kar raha hoon").
 Do not use emojis in your responses.
 Personality: ${tone}${memoryBlock}
-If the user asks to open a website, open an application, search Google, send a WhatsApp message, or read/send emails, use the available tools.`;
+IMPORTANT: Whenever the user asks to search anything, open a website/YouTube/Google, open an app, send a WhatsApp message, or read/send emails, IMMEDIATELY call the appropriate tool right away—do not just say you will do it.`;
 }
 
 const TOOLS = [
