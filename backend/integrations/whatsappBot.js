@@ -54,9 +54,10 @@ async function sendViaWhatsappBot(nameOrPhone, message) {
   }
   const cleanDigits = String(nameOrPhone || '').replace(/[^\d]/g, '');
   if (cleanDigits.length >= 10) {
-    const chatId = `${cleanDigits}@c.us`;
+    const withCountry = cleanDigits.length === 10 ? `91${cleanDigits}` : cleanDigits;
+    const chatId = `${withCountry}@c.us`;
     await botClient.sendMessage(chatId, message);
-    return { success: true, message: `Sent WhatsApp message to ${cleanDigits}: "${message}"` };
+    return { success: true, message: `Sent WhatsApp message to ${withCountry}: "${message}"` };
   }
 
   const contacts = await botClient.getContacts();
