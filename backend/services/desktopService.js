@@ -98,15 +98,26 @@ async function openCalendar(eventTitle = '') {
   return { success: true, message: eventTitle ? `Opened Calendar to schedule: ${eventTitle}` : 'Opened Google Calendar.', url };
 }
 
-async function sendWhatsappMessage(phone, message) {
-  const cleanPhone = String(phone || '').replace(/[^\d]/g, '');
+async function sendWhatsappMessage(phoneOrName, message) {
+  const { sendViaWhatsappBot } = require('../integrations/whatsappBot');
+  const botResult = await sendViaWhatsappBot(phoneOrName, message).catch(() => null);
+  if (botResult) {
+    await AuditLog.create({
+      action: 'whatsapp_message',
+      target: String(phoneOrName),
+      status: botResult.success ? 'success' : 'error',
+    });
+    return botResult;
+  }
+
+  const cleanPhone = String(phoneOrName || '').replace(/[^\d]/g, '');
   if (!cleanPhone) {
     return { success: false, message: 'Valid phone number with country code is required (e.g., 919876543210).' };
   }
   const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(String(message || ''))}`;
   await runCommand(`start "" "${url}"`);
   await AuditLog.create({ action: 'whatsapp_message', target: cleanPhone, status: 'success' });
-  return { success: true, message: `Opened WhatsApp chat for ${cleanPhone} with your message ready to send.` };
+  return { success: true, message: `Opened WhatsApp chat for ${cleanPhone} with your message ready to send.`, url };
 }
 
 async function readClipboard() {

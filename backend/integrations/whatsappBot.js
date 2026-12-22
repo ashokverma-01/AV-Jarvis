@@ -3,6 +3,7 @@ const qrcode = require('qrcode-terminal');
 const { generateChatReply } = require('../services/openaiService');
 
 let botClient = null;
+let botReady = false;
 
 function initWhatsappBot() {
   if (process.platform !== 'win32' && process.env.ENABLE_WHATSAPP_BOT !== 'true') {
@@ -20,6 +21,7 @@ function initWhatsappBot() {
   });
 
   botClient.on('ready', () => {
+    botReady = true;
     console.log('[WhatsApp Bot] Taniya WhatsApp Auto-Reply is READY!');
   });
 
@@ -46,4 +48,29 @@ function initWhatsappBot() {
   });
 }
 
-module.exports = { initWhatsappBot };
+async function sendViaWhatsappBot(nameOrPhone, message) {
+  if (!botClient || !botReady) {
+    return null;
+  }
+  const cleanDigits = String(nameOrPhone || '').replace(/[^\d]/g, '');
+  if (cleanDigits.length >= 10) {
+    const chatId = `${cleanDigits}@c.us`;
+    await botClient.sendMessage(chatId, message);
+    return { success: true, message: `Sent WhatsApp message to ${cleanDigits}: "${message}"` };
+  }
+
+  const contacts = await botClient.getContacts();
+  const query = String(nameOrPhone || '').toLowerCase().trim();
+  const match = contacts.find(
+    (c) => (c.name && c.name.toLowerCase().includes(query)) || (c.pushname && c.pushname.toLowerCase().includes(query))
+  );
+
+  if (!match) {
+    return { success: false, message: `Could not find "${nameOrPhone}" in WhatsApp contacts.` };
+  }
+
+  await botClient.sendMessage(match.id._serialized, message);
+  return { success: true, message: `Sent WhatsApp message to ${match.name || match.pushname}: "${message}"` };
+}
+
+module.exports = { initWhatsappBot, sendViaWhatsappBot };
