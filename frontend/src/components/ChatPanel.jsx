@@ -82,9 +82,10 @@ export default function ChatPanel({
     setIsLoading(true);
 
     try {
-      const needsVision = /dekh|dikha|kapde|shirt|face|camera|look|see|wearing|pehna|kaisa|photo|image/i.test(
-        trimmed
-      );
+      const needsVision =
+        /dekh|dikha|kapde|shirt|face|camera|look|see|wearing|pehna|kaisa|photo|image|hath|haath|hand|hold|pakda|kya hai|what is|ye kya|color|rang/i.test(
+          trimmed
+        );
       const imageBase64 = needsVision ? captureFrame() : null;
       const data = await sendChatMessage({
         message: trimmed,
