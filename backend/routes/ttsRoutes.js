@@ -20,7 +20,7 @@ router.post('/', async (req, res, next) => {
       return res.status(400).json({ message: 'Text is required' });
     }
 
-    const response = await fetch(
+    let response = await fetch(
       `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`,
       {
         method: 'POST',
@@ -40,6 +40,29 @@ router.post('/', async (req, res, next) => {
         }),
       }
     );
+
+    if (!response.ok && voiceId !== DEFAULT_VOICE_ID) {
+      response = await fetch(
+        `https://api.elevenlabs.io/v1/text-to-speech/${DEFAULT_VOICE_ID}`,
+        {
+          method: 'POST',
+          headers: {
+            'xi-api-key': apiKey,
+            'Content-Type': 'application/json',
+            Accept: 'audio/mpeg',
+          },
+          body: JSON.stringify({
+            text: text.trim(),
+            model_id: 'eleven_flash_v2_5',
+            optimize_streaming_latency: 4,
+            voice_settings: {
+              stability: 0.55,
+              similarity_boost: 0.75,
+            },
+          }),
+        }
+      );
+    }
 
     if (!response.ok) {
       const errText = await response.text();
