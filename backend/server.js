@@ -14,6 +14,7 @@ const memoryRoutes = require('./routes/memoryRoutes');
 const logsRoutes = require('./routes/logsRoutes');
 const reminderRoutes = require('./routes/reminderRoutes');
 const authRoutes = require('./routes/authRoutes');
+const instagramRoutes = require('./routes/instagramRoutes');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 
 const app = express();
@@ -33,6 +34,7 @@ app.use('/api/memories', memoryRoutes);
 app.use('/api/logs', logsRoutes);
 app.use('/api/reminders', reminderRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/instagram', instagramRoutes);
 
 const distPath = path.join(__dirname, '../frontend/dist');
 if (fs.existsSync(distPath)) {
