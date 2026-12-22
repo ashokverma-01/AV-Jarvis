@@ -82,6 +82,22 @@ async function googleSearch(query) {
   return { success: true, message: `Searched Google for: ${query}`, url };
 }
 
+async function youtubeSearch(query) {
+  const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(String(query || '').trim())}`;
+  await runCommand(`start "" "${url}"`);
+  await AuditLog.create({ action: 'youtube_search', target: query, status: 'success' });
+  return { success: true, message: `Searched YouTube for: ${query}`, url };
+}
+
+async function openCalendar(eventTitle = '') {
+  const url = eventTitle
+    ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(eventTitle)}`
+    : 'https://calendar.google.com/';
+  await runCommand(`start "" "${url}"`);
+  await AuditLog.create({ action: 'open_calendar', target: eventTitle || 'calendar', status: 'success' });
+  return { success: true, message: eventTitle ? `Opened Calendar to schedule: ${eventTitle}` : 'Opened Google Calendar.', url };
+}
+
 async function sendWhatsappMessage(phone, message) {
   const cleanPhone = String(phone || '').replace(/[^\d]/g, '');
   if (!cleanPhone) {
@@ -93,4 +109,12 @@ async function sendWhatsappMessage(phone, message) {
   return { success: true, message: `Opened WhatsApp chat for ${cleanPhone} with your message ready to send.` };
 }
 
-module.exports = { openWebsite, openApplication, searchFiles, googleSearch, sendWhatsappMessage };
+module.exports = {
+  openWebsite,
+  openApplication,
+  searchFiles,
+  googleSearch,
+  youtubeSearch,
+  openCalendar,
+  sendWhatsappMessage,
+};

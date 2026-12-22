@@ -5,6 +5,8 @@ const {
   openApplication,
   searchFiles,
   googleSearch,
+  youtubeSearch,
+  openCalendar,
   sendWhatsappMessage,
 } = require('./desktopService');
 const {
@@ -110,6 +112,33 @@ const TOOLS = [
   {
     type: 'function',
     function: {
+      name: 'youtube_search',
+      description: 'Search videos or music on YouTube in the browser.',
+      parameters: {
+        type: 'object',
+        properties: {
+          query: { type: 'string', description: 'Video or song to search on YouTube' },
+        },
+        required: ['query'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'open_calendar',
+      description: 'Open Google Calendar or create a new calendar event/reminder.',
+      parameters: {
+        type: 'object',
+        properties: {
+          eventTitle: { type: 'string', description: 'Optional event/meeting title to schedule' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'send_whatsapp_message',
       description: 'Open WhatsApp with a pre-filled message to a phone number.',
       parameters: {
@@ -178,6 +207,12 @@ async function executeToolCall(name, rawArgs) {
   }
   if (name === 'google_search') {
     return JSON.stringify(await googleSearch(args.query));
+  }
+  if (name === 'youtube_search') {
+    return JSON.stringify(await youtubeSearch(args.query));
+  }
+  if (name === 'open_calendar') {
+    return JSON.stringify(await openCalendar(args.eventTitle));
   }
   if (name === 'send_whatsapp_message') {
     return JSON.stringify(await sendWhatsappMessage(args.phone, args.message));
