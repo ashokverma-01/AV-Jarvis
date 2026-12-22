@@ -2,8 +2,8 @@ const express = require('express');
 
 const router = express.Router();
 
-// Rachel (natural warm female voice)
-const DEFAULT_VOICE_ID = '21m00Tcm4TlvDq8ikWAM';
+// Aria (warm, expressive female voice)
+const DEFAULT_VOICE_ID = '9BWtsMINqrJLrRacOk9x';
 
 router.post('/', async (req, res, next) => {
   try {
