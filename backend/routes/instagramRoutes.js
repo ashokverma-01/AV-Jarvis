@@ -1,7 +1,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const { generatePublicReply } = require('../services/openaiService');
-const { sendInstagramReply } = require('../services/instagramService');
+const { sendInstagramReply, noteWebhookMessage } = require('../services/instagramService');
 
 const router = express.Router();
 
@@ -55,6 +55,7 @@ async function handleEvent(event, accountId, pageToken) {
   const text = event.message?.text?.trim();
   if (!senderId || !text || event.message.is_echo || senderId === accountId) return;
   if (isDuplicate(event.message.mid)) return;
+  noteWebhookMessage(senderId);
 
   const messages = [...getHistory(senderId), { role: 'user', content: text }];
   const { reply } = await generatePublicReply({ messages, channel: 'Instagram' });

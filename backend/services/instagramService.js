@@ -39,4 +39,18 @@ async function sendInstagramReply(accountId, recipientId, text, token) {
   return finalText;
 }
 
-module.exports = { callInstagram, sendInstagramReply };
+// Lets the inbox check leave a chat alone while the webhook is answering it
+const WEBHOOK_GRACE_MS = 60 * 1000;
+const webhookTimes = new Map();
+
+function noteWebhookMessage(senderId) {
+  webhookTimes.delete(senderId);
+  webhookTimes.set(senderId, Date.now());
+  if (webhookTimes.size > 1000) webhookTimes.delete(webhookTimes.keys().next().value);
+}
+
+function isWebhookAnswering(senderId) {
+  return Date.now() - (webhookTimes.get(senderId) || 0) < WEBHOOK_GRACE_MS;
+}
+
+module.exports = { callInstagram, sendInstagramReply, noteWebhookMessage, isWebhookAnswering };
