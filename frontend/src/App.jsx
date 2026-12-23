@@ -97,17 +97,15 @@ export default function App() {
       </header>
 
       <main className={`hud-grid ${activeTab === 'Assistant' ? '' : 'dashboard-open'}`}>
+        <GlobePanel />
         {activeTab === 'Assistant' ? (
-          <>
-            <GlobePanel />
-            <div className="center-col">
-              <HologramCore
-                onSelectModule={(id) => setActiveTab(id === 'character' ? 'Settings' : id)}
-                isSpeaking={isSpeaking}
-              />
-              <VisualMetrics backendStatus={backendStatus} dbStatus={dbStatus} />
-            </div>
-          </>
+          <div className="center-col">
+            <HologramCore
+              onSelectModule={(id) => setActiveTab(id === 'character' ? 'Settings' : id)}
+              isSpeaking={isSpeaking}
+            />
+            <VisualMetrics backendStatus={backendStatus} dbStatus={dbStatus} />
+          </div>
         ) : activeTab === 'Memory' ? (
           <MemoryDashboard />
         ) : activeTab === 'Email' ? (

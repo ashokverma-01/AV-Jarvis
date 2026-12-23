@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Trash2, Plus, Mail, Cpu, Settings, Brain } from 'lucide-react';
+import ActivityCard from './ActivityCard.jsx';
 
 export function MemoryDashboard() {
   const [memories, setMemories] = useState([]);
@@ -35,7 +36,7 @@ export function MemoryDashboard() {
   }
 
   return (
-    <section className="hud-panel" style={{ gridColumn: 'span 2', overflowY: 'auto' }}>
+    <section className="hud-panel dashboard-panel">
       <div className="panel-header">
         <span>Memory Dashboard</span>
         <Brain size={14} />
@@ -59,11 +60,15 @@ export function MemoryDashboard() {
         </button>
       </form>
 
-      <div className="feed-list">
-        {memories.length === 0 ? (
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>No saved memories yet. Add one above!</p>
-        ) : (
-          memories.map((m) => (
+      {memories.length === 0 ? (
+        <div className="empty-state">
+          <Brain size={40} aria-hidden="true" />
+          <strong>No memories yet</strong>
+          <p>Add something Taniya should remember, like Name: "City" and Value: "Jaipur".</p>
+        </div>
+      ) : (
+        <div className="metric-cards dashboard-cards">
+          {memories.map((m) => (
             <div key={m._id} className="metric-row" style={{ alignItems: 'center' }}>
               <div>
                 <strong style={{ color: 'var(--accent-cyan)' }}>{m.key}:</strong>{' '}
@@ -73,9 +78,9 @@ export function MemoryDashboard() {
                 <Trash2 size={14} />
               </button>
             </div>
-          ))
-        )}
-      </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
@@ -91,12 +96,12 @@ export function EmailDashboard() {
   }, []);
 
   return (
-    <section className="hud-panel" style={{ gridColumn: 'span 2' }}>
+    <section className="hud-panel dashboard-panel">
       <div className="panel-header">
         <span>Email Management (Gmail OAuth2)</span>
         <Mail size={14} />
       </div>
-      <div className="metric-cards">
+      <div className="metric-cards dashboard-cards">
         <div className="metric-row">
           <span>Gmail Connection Status</span>
           <span style={{ color: connected ? 'var(--accent-emerald)' : 'var(--accent-rose)' }}>
@@ -130,25 +135,20 @@ export function AppsDashboard() {
   }, []);
 
   return (
-    <section className="hud-panel" style={{ gridColumn: 'span 2', overflowY: 'auto' }}>
+    <section className="hud-panel dashboard-panel">
       <div className="panel-header">
-        <span>Connected Skills &amp; Automation Logs</span>
+        <span>Taniya&apos;s Activity</span>
         <Cpu size={14} />
       </div>
-      <div className="feed-list">
-        {logs.length === 0 ? (
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>No automation logs recorded yet.</p>
-        ) : (
-          logs.map((log) => (
-            <div key={log._id} className="feed-item">
-              <div className="feed-item-title">
-                {log.action.toUpperCase()} — {log.status}
-              </div>
-              <div className="feed-item-desc">{log.target}</div>
-            </div>
-          ))
-        )}
-      </div>
+      {logs.length === 0 ? (
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Nothing done yet.</p>
+      ) : (
+        <ul className="activity-grid">
+          {logs.map((log) => (
+            <ActivityCard key={log._id} log={log} />
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
@@ -162,12 +162,12 @@ export function SettingsDashboard({
   dbStatus,
 }) {
   return (
-    <section className="hud-panel" style={{ gridColumn: 'span 2' }}>
+    <section className="hud-panel dashboard-panel">
       <div className="panel-header">
         <span>AI &amp; System Settings</span>
         <Settings size={14} />
       </div>
-      <div className="metric-cards">
+      <div className="metric-cards dashboard-cards">
         <div className="metric-row">
           <span>Active Character</span>
           <select
