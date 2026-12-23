@@ -4,7 +4,7 @@ const { callInstagram, sendInstagramReply } = require('../services/instagramServ
 // Backup for DMs that Meta does not deliver through the webhook: reads the inbox every minute
 const POLL_INTERVAL_MS = 60 * 1000;
 const MIN_AGE_MS = 15 * 1000; // gives the webhook time to answer first
-const MAX_AGE_MS = 15 * 60 * 1000; // older chats never get a surprise reply
+const MAX_AGE_MS = 5 * 60 * 60 * 1000; // covers the 2-6 AM pause; older chats never get a surprise reply
 const MAX_TRACKED = 1000;
 
 const attempted = new Set();
@@ -55,7 +55,7 @@ async function pollOnce() {
   try {
     const ownId = await getAccountId(token);
     const { data } = await callInstagram(
-      `${ownId}/conversations?platform=instagram&limit=10` +
+      `${ownId}/conversations?platform=instagram&limit=20` +
         '&fields=messages.limit(10){id,created_time,from,message}',
       token
     );

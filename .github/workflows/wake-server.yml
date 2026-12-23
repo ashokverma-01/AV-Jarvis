@@ -1,0 +1,17 @@
+name: Wake server
+
+# Wakes the free Render server after its night pause, or if it fell asleep during the day.
+# Hourly from 6:07 AM to 1:07 AM India time.
+on:
+  schedule:
+    - cron: '37 0-19 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl --fail --silent --show-error --max-time 100 --retry 2 --retry-all-errors https://av-jarvis.onrender.com/api/health
