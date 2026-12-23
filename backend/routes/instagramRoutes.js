@@ -89,7 +89,16 @@ async function handleEvent(event, accountId, pageToken) {
 
   const finalReply = trimToBytes(reply, MAX_REPLY_BYTES);
   await sendInstagramMessage(accountId, senderId, finalReply, pageToken);
+  console.log('[Instagram Webhook] Reply sent.');
   saveHistory(senderId, [...messages, { role: 'assistant', content: finalReply }]);
+}
+
+// Depending on the login setup, Meta sends DMs as entry.messaging or as entry.changes
+function getMessageEvents(entry) {
+  const fromChanges = (entry.changes || [])
+    .filter((change) => change.field === 'messages' && change.value)
+    .map((change) => change.value);
+  return [...(entry.messaging || []), ...fromChanges];
 }
 
 // Meta Webhook Verification
@@ -120,7 +129,10 @@ router.post('/webhook', async (req, res) => {
   }
 
   for (const entry of req.body?.entry || []) {
-    for (const event of entry.messaging || []) {
+    const events = getMessageEvents(entry);
+    // Counts only: message text and sender IDs stay out of the logs
+    console.log(`[Instagram Webhook] Received ${events.length} message event(s).`);
+    for (const event of events) {
       try {
         await handleEvent(event, entry.id, pageToken);
       } catch (error) {
