@@ -1,6 +1,6 @@
 const { Client, LocalAuth } = require('whatsapp-web.js');
 const qrcode = require('qrcode-terminal');
-const { generateChatReply } = require('../services/openaiService');
+const { generatePublicReply } = require('../services/openaiService');
 
 let botClient = null;
 let botReady = false;
@@ -30,9 +30,9 @@ function initWhatsappBot() {
       if (msg.fromMe || msg.from.endsWith('@g.us') || msg.isStatus) return;
       if (!msg.body || !msg.body.trim()) return;
 
-      const { reply } = await generateChatReply({
+      const { reply } = await generatePublicReply({
         messages: [{ role: 'user', content: msg.body.trim() }],
-        personality: 'friendly',
+        channel: 'WhatsApp',
       });
 
       if (reply) {

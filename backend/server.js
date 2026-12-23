@@ -24,7 +24,15 @@ connectDB();
 
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors({ origin: process.env.FRONTEND_URL || 'http://localhost:5173' }));
-app.use(express.json({ limit: '5mb' }));
+app.use(
+  express.json({
+    limit: '5mb',
+    verify: (req, res, buf) => {
+      // Meta signs the exact bytes, so keep them for the webhook signature check
+      if (req.originalUrl.startsWith('/api/instagram/webhook')) req.rawBody = buf;
+    },
+  })
+);
 
 app.get('/privacy', (req, res) => {
   res.type('html').send(`<!doctype html>

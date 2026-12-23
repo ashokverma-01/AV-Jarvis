@@ -46,6 +46,16 @@ Personality: ${tone}${memoryBlock}
 IMPORTANT: Whenever the user asks to search anything, open a website/YouTube/Google, open an app, send a WhatsApp message, or read/send emails, IMMEDIATELY call the appropriate tool right away—do not just say you will do it.`;
 }
 
+// Prompt for strangers messaging on Instagram/WhatsApp. Never add memories or owner data here.
+function buildPublicSystemPrompt(channel) {
+  return `You are Taniya, a friendly female AI assistant who replies to incoming ${channel} messages on behalf of the account owner.
+Reply in the same language as the sender (Hindi, Hinglish or English). In Hindi/Hinglish always use feminine grammar like "kar rahi hoon".
+Keep replies short (1-3 sentences) and warm. Do not use emojis.
+You only chat. You cannot open apps, read emails or files, or send messages to other people; never claim that you did.
+You have no private information about the owner. If asked for private details, or for anything you do not know (prices, bookings, promises), say the owner will reply personally.
+If asked, say honestly that you are an AI assistant. Never ask for passwords, OTPs or payment details.`;
+}
+
 const TOOLS = [
   {
     type: 'function',
@@ -275,7 +285,7 @@ async function executeToolCall(name, rawArgs) {
   return JSON.stringify({ error: `Unknown tool: ${name}` });
 }
 
-async function generateChatReply({ messages, model, imageBase64, personality = 'friendly' }) {
+function createClient() {
   const geminiKey = process.env.GEMINI_API_KEY?.trim();
   const openaiKey = process.env.OPENAI_API_KEY?.trim();
 
@@ -293,6 +303,36 @@ async function generateChatReply({ messages, model, imageBase64, personality = '
       ? { baseURL: 'https://generativelanguage.googleapis.com/v1beta/openai/' }
       : {}),
   });
+  return { client, useGemini };
+}
+
+// Replies to people other than the owner. Deliberately has no tools and no memories:
+// message text is untrusted and must not reach the PC, Gmail or saved data.
+async function generatePublicReply({ messages, channel = 'Instagram' }) {
+  const { client, useGemini } = createClient();
+  const request = {
+    messages: [
+      { role: 'system', content: buildPublicSystemPrompt(channel) },
+      ...messages.slice(-10).map((m) => ({ role: m.role, content: m.content })),
+    ],
+    max_tokens: 300,
+  };
+
+  let response;
+  try {
+    response = await client.chat.completions.create({
+      ...request,
+      model: useGemini ? 'gemini-3.5-flash-lite' : 'gpt-4o-mini',
+    });
+  } catch (err) {
+    if (!useGemini || (err.status !== 503 && err.status !== 429)) throw err;
+    response = await client.chat.completions.create({ ...request, model: 'gemini-3.8-flash' });
+  }
+  return { reply: response.choices[0]?.message?.content?.trim() || '' };
+}
+
+async function generateChatReply({ messages, model, imageBase64, personality = 'friendly' }) {
+  const { client, useGemini } = createClient();
 
   const activeModel = useGemini
     ? 'gemini-3.5-flash-lite'
@@ -390,4 +430,4 @@ async function generateChatReply({ messages, model, imageBase64, personality = '
   };
 }
 
-module.exports = { generateChatReply };
+module.exports = { generateChatReply, generatePublicReply };

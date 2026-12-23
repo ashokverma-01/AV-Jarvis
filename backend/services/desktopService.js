@@ -1,4 +1,4 @@
-const { exec } = require('child_process');
+const { exec, execFile } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const AuditLog = require('../models/AuditLog');
@@ -26,13 +26,27 @@ function runCommand(cmd) {
   });
 }
 
+// No shell here: a URL can come from the AI, and inside `exec` it could run extra commands.
+function openInBrowser(url) {
+  if (process.platform !== 'win32') {
+    return Promise.resolve({ skippedOnCloud: true });
+  }
+  const safeUrl = new URL(url).href;
+  return new Promise((resolve, reject) => {
+    execFile('rundll32.exe', ['url.dll,FileProtocolHandler', safeUrl], { windowsHide: true }, (error) => {
+      if (error) reject(error);
+      else resolve({ skippedOnCloud: false });
+    });
+  });
+}
+
 async function openWebsite(url) {
   if (!url || (!url.startsWith('http://') && !url.startsWith('https://'))) {
     await AuditLog.create({ action: 'open_website', target: String(url), status: 'blocked', details: 'Invalid URL scheme' });
     return { success: false, message: 'Only http:// or https:// URLs are allowed.' };
   }
 
-  await runCommand(`start "" "${url}"`);
+  await openInBrowser(url);
   await AuditLog.create({ action: 'open_website', target: url, status: 'success' });
   return { success: true, message: `Opened website: ${url}`, url };
 }
@@ -77,14 +91,14 @@ async function searchFiles(query, folder = 'Desktop') {
 
 async function googleSearch(query) {
   const url = `https://www.google.com/search?q=${encodeURIComponent(String(query || '').trim())}`;
-  await runCommand(`start "" "${url}"`);
+  await openInBrowser(url);
   await AuditLog.create({ action: 'google_search', target: query, status: 'success' });
   return { success: true, message: `Searched Google for: ${query}`, url };
 }
 
 async function youtubeSearch(query) {
   const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(String(query || '').trim())}`;
-  await runCommand(`start "" "${url}"`);
+  await openInBrowser(url);
   await AuditLog.create({ action: 'youtube_search', target: query, status: 'success' });
   return { success: true, message: `Searched YouTube for: ${query}`, url };
 }
@@ -93,7 +107,7 @@ async function openCalendar(eventTitle = '') {
   const url = eventTitle
     ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(eventTitle)}`
     : 'https://calendar.google.com/';
-  await runCommand(`start "" "${url}"`);
+  await openInBrowser(url);
   await AuditLog.create({ action: 'open_calendar', target: eventTitle || 'calendar', status: 'success' });
   return { success: true, message: eventTitle ? `Opened Calendar to schedule: ${eventTitle}` : 'Opened Google Calendar.', url };
 }
@@ -115,7 +129,7 @@ async function sendWhatsappMessage(phoneOrName, message) {
     return { success: false, message: 'Valid phone number with country code is required (e.g., 919876543210).' };
   }
   const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(String(message || ''))}`;
-  await runCommand(`start "" "${url}"`);
+  await openInBrowser(url);
   await AuditLog.create({ action: 'whatsapp_message', target: cleanPhone, status: 'success' });
   return { success: true, message: `Opened WhatsApp chat for ${cleanPhone} with your message ready to send.`, url };
 }
