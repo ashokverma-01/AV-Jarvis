@@ -31,6 +31,8 @@ export default function ChatPanel({
   const streamRef = useRef(null);
   const cameraOnRef = useRef(false);
   cameraOnRef.current = isCameraOn;
+  const personalityRef = useRef(personality);
+  personalityRef.current = personality;
 
   const captureFrame = useCallback(() => {
     const video = videoRef.current;
@@ -91,7 +93,7 @@ export default function ChatPanel({
         message: trimmed,
         sessionId,
         imageBase64,
-        personality,
+        personality: personalityRef.current,
       });
       if (data.openUrl) {
         window.open(data.openUrl, '_blank', 'noopener,noreferrer');
@@ -188,7 +190,7 @@ export default function ChatPanel({
   }
 
   return (
-    <section className="hud-panel">
+    <section className="hud-panel chat-panel">
       <div className="panel-header">
         <span>Live Conversation</span>
         <span>
@@ -265,7 +267,7 @@ export default function ChatPanel({
       <form className="chat-input-bar" onSubmit={handleSend}>
         <input
           type="text"
-          placeholder="Type a message or click Mic to speak..."
+          placeholder="Message..."
           value={input}
           onChange={(e) => setInput(e.target.value)}
           disabled={isLoading}

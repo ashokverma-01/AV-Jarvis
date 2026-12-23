@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Brain, Cpu, Mail, MessageCircle, Settings } from 'lucide-react';
 import GlobePanel from './components/GlobePanel.jsx';
 import HologramCore from './components/HologramCore.jsx';
 import VisualMetrics from './components/VisualMetrics.jsx';
@@ -11,7 +12,13 @@ import {
 } from './components/Dashboards.jsx';
 import { checkBackendHealth, logout } from './services/api.js';
 
-const TABS = ['Assistant', 'Memory', 'Email', 'Apps', 'Settings'];
+const TABS = [
+  { name: 'Assistant', icon: MessageCircle },
+  { name: 'Memory', icon: Brain },
+  { name: 'Email', icon: Mail },
+  { name: 'Apps', icon: Cpu },
+  { name: 'Settings', icon: Settings },
+];
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('Assistant');
@@ -48,44 +55,25 @@ export default function App() {
           <span className="brand-title">AV JARVIS AI</span>
         </div>
 
-        <nav className="topbar-nav">
-          {TABS.map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              className={`topbar-tab ${activeTab === tab ? 'active' : ''}`}
-              onClick={() => setActiveTab(tab)}
-            >
-              {tab}
-            </button>
-          ))}
-          <button
-            type="button"
-            className={`topbar-tab ${isHandsFree ? 'active' : ''}`}
-            onClick={() => setHandsFreeSignal((s) => s + 1)}
-            style={
-              isHandsFree
-                ? { borderColor: '#10b981', color: '#6ee7b7', background: 'rgba(16, 185, 129, 0.16)' }
-                : undefined
-            }
-          >
-            {isHandsFree ? 'HEY JARVIS: ON' : 'HANDS-FREE: OFF'}
-          </button>
-          <select
-            value={personality}
-            onChange={(e) => setPersonality(e.target.value)}
-            className="topbar-tab"
-            style={{ background: 'rgba(6, 12, 24, 0.9)', color: '#7dd3fc', borderColor: 'rgba(56, 189, 248, 0.35)' }}
-            title="Select Jarvis Character"
-          >
-            <option value="friendly">Character: Friendly</option>
-            <option value="professional">Character: Professional</option>
-            <option value="funny">Character: Funny</option>
-          </select>
-          <button type="button" className="topbar-tab" onClick={() => logout().catch(() => {})}>
+        <div className="topbar-nav">
+          <nav className="tab-bar" aria-label="Main menu">
+            {TABS.map(({ name, icon: Icon }) => (
+              <button
+                key={name}
+                type="button"
+                className={`topbar-tab ${activeTab === name ? 'active' : ''}`}
+                aria-current={activeTab === name ? 'page' : undefined}
+                onClick={() => setActiveTab(name)}
+              >
+                <Icon className="tab-icon" size={20} aria-hidden="true" />
+                <span>{name}</span>
+              </button>
+            ))}
+          </nav>
+          <button type="button" className="topbar-tab logout-btn" onClick={() => logout().catch(() => {})}>
             Log out
           </button>
-        </nav>
+        </div>
 
         <div className="status-group">
           <div className="status-pill">
@@ -108,20 +96,13 @@ export default function App() {
         </div>
       </header>
 
-      <main className="hud-grid">
+      <main className={`hud-grid ${activeTab === 'Assistant' ? '' : 'dashboard-open'}`}>
         {activeTab === 'Assistant' ? (
           <>
             <GlobePanel />
             <div className="center-col">
               <HologramCore
-                onSelectModule={(id) => {
-                  if (id === 'character') {
-                    const order = ['friendly', 'professional', 'funny'];
-                    setPersonality((prev) => order[(order.indexOf(prev) + 1) % order.length]);
-                  } else {
-                    setActiveTab(id);
-                  }
-                }}
+                onSelectModule={(id) => setActiveTab(id === 'character' ? 'Settings' : id)}
                 isSpeaking={isSpeaking}
               />
               <VisualMetrics backendStatus={backendStatus} dbStatus={dbStatus} />
@@ -137,6 +118,8 @@ export default function App() {
           <SettingsDashboard
             personality={personality}
             setPersonality={setPersonality}
+            isHandsFree={isHandsFree}
+            onToggleHandsFree={() => setHandsFreeSignal((s) => s + 1)}
             backendStatus={backendStatus}
             dbStatus={dbStatus}
           />

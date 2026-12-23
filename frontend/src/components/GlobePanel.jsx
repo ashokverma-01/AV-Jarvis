@@ -26,7 +26,7 @@ const TELEMETRY_FEED = [
 
 export default function GlobePanel() {
   return (
-    <section className="hud-panel">
+    <section className="hud-panel globe-panel">
       <div className="panel-header">
         <span>Global Telemetry</span>
         <Globe size={14} />

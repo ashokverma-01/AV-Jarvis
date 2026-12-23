@@ -10,7 +10,7 @@ const MODULES = [
 
 export default function HologramCore({ onSelectModule, isSpeaking = false }) {
   return (
-    <section className="hud-panel">
+    <section className="hud-panel core-panel">
       <div className="panel-header">
         <span>Jarvis Neural Core</span>
         <span>v1.0</span>

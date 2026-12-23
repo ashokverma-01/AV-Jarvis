@@ -43,13 +43,13 @@ export function MemoryDashboard() {
 
       <form onSubmit={handleAdd} style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '14px' }}>
         <input
-          placeholder="Memory key (e.g. User Name)"
+          placeholder="Name"
           value={keyInput}
           onChange={(e) => setKeyInput(e.target.value)}
           style={{ flex: 1, padding: '8px 10px', borderRadius: '8px', background: 'rgba(6,12,24,0.85)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
         />
         <input
-          placeholder="Value (e.g. AV)"
+          placeholder="Value"
           value={valInput}
           onChange={(e) => setValInput(e.target.value)}
           style={{ flex: 1.5, padding: '8px 10px', borderRadius: '8px', background: 'rgba(6,12,24,0.85)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
@@ -153,7 +153,14 @@ export function AppsDashboard() {
   );
 }
 
-export function SettingsDashboard({ personality, setPersonality, backendStatus, dbStatus }) {
+export function SettingsDashboard({
+  personality,
+  setPersonality,
+  isHandsFree,
+  onToggleHandsFree,
+  backendStatus,
+  dbStatus,
+}) {
   return (
     <section className="hud-panel" style={{ gridColumn: 'span 2' }}>
       <div className="panel-header">
@@ -166,12 +173,25 @@ export function SettingsDashboard({ personality, setPersonality, backendStatus, 
           <select
             value={personality}
             onChange={(e) => setPersonality(e.target.value)}
-            style={{ background: 'transparent', color: 'var(--accent-cyan)', border: 'none', outline: 'none' }}
+            style={{ background: 'var(--bg-secondary)', color: 'var(--accent-cyan)', border: 'none', outline: 'none' }}
           >
             <option value="friendly">Friendly</option>
             <option value="professional">Professional</option>
             <option value="funny">Funny</option>
           </select>
+        </div>
+        <div className="metric-row">
+          <span id="hands-free-label">Hey Jarvis (hands-free)</span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={isHandsFree}
+            aria-labelledby="hands-free-label"
+            className={`topbar-tab switch-btn ${isHandsFree ? 'active' : ''}`}
+            onClick={onToggleHandsFree}
+          >
+            {isHandsFree ? 'ON' : 'OFF'}
+          </button>
         </div>
         <div className="metric-row">
           <span>Backend API</span>

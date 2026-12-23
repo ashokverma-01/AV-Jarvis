@@ -12,7 +12,7 @@ const BARS = [
 
 export default function VisualMetrics({ backendStatus, dbStatus }) {
   return (
-    <section className="hud-panel">
+    <section className="hud-panel metrics-panel">
       <div className="panel-header">
         <span>Visual Core &amp; Diagnostics</span>
         <Activity size={14} />
