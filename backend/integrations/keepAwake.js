@@ -1,5 +1,6 @@
-// Render's free server sleeps after 15 minutes without a request, which also stops the inbox check
-const PING_INTERVAL_MS = 10 * 60 * 1000;
+// Render's free server sleeps after 15 minutes without a request, which also stops the inbox check.
+// With a ping every 10 minutes it was still found asleep 9 minutes after a deploy, so stay well below.
+const PING_INTERVAL_MS = 3 * 60 * 1000;
 // The night pause (India time) keeps a month inside Render's 750 free hours for all services.
 // .github/workflows/wake-server.yml wakes the server in the morning.
 const NIGHT_START_HOUR = 2;
@@ -28,6 +29,7 @@ async function pingSelf() {
 function startKeepAwake() {
   if (!process.env.RENDER_EXTERNAL_URL || process.env.KEEP_AWAKE?.trim() === 'off') return;
   console.log('[Keep Awake] On, except 2-6 AM India time.');
+  setTimeout(pingSelf, 30 * 1000);
   setInterval(pingSelf, PING_INTERVAL_MS);
 }
 
