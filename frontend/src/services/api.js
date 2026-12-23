@@ -7,17 +7,20 @@ export async function getLoginStatus() {
   return response.json();
 }
 
-export async function login(password) {
-  const response = await fetch(`${API_BASE}/auth/login`, {
+async function postAuth(path, body) {
+  const response = await fetch(`${API_BASE}/auth/${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ password }),
+    body: JSON.stringify(body),
   });
-  if (!response.ok) {
-    const data = await response.json().catch(() => ({}));
-    throw new Error(data.message || 'Login failed');
-  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.message || 'Login failed');
+  return data;
 }
+
+export const login = (email, password) => postAuth('login', { email, password });
+
+export const verifyCode = (challenge, code) => postAuth('verify', { challenge, code });
 
 export async function logout() {
   const response = await fetch(`${API_BASE}/auth/logout`, { method: 'POST' });
