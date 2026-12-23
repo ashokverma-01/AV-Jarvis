@@ -178,8 +178,8 @@ export default function ChatPanel({
   }, []);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isLoading]);
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [messages, isLoading, isCameraOn]);
 
   function handleSend(e) {
     e.preventDefault();
@@ -205,20 +205,12 @@ export default function ChatPanel({
       </div>
 
       {isCameraOn && (
-        <div style={{ marginBottom: '10px', borderRadius: '10px', overflow: 'hidden', border: '1px solid rgba(56, 189, 248, 0.35)' }}>
-          <video
-            ref={videoRef}
-            autoPlay
-            playsInline
-            muted
-            style={{
-              width: '100%',
-              maxHeight: '140px',
-              objectFit: 'cover',
-              display: 'block',
-              transform: 'scaleX(-1)',
-            }}
-          />
+        <div className="camera-strip">
+          <video ref={videoRef} autoPlay playsInline muted />
+          <div>
+            <strong>Camera is on</strong>
+            <p>Ask &quot;ye kya hai?&quot; and Taniya will look.</p>
+          </div>
         </div>
       )}
 
