@@ -6,8 +6,14 @@ const POLL_INTERVAL_MS = 60 * 1000;
 const MIN_AGE_MS = 15 * 1000; // gives the webhook time to answer first
 const MAX_AGE_MS = 5 * 60 * 60 * 1000; // covers the 2-6 AM pause; older chats never get a surprise reply
 const MAX_TRACKED = 1000;
+// Instagram does not say whether it was a reel, photo or voice message, so one note covers all
+const MEDIA_NOTE =
+  'Dhanyavaad! Main ek AI assistant hoon, isliye reel, photo ya voice message dekh ya sun nahi sakti. ' +
+  'Owner khud dekhkar aapko reply karenge. 😊';
+const MEDIA_NOTE_GAP_MS = 24 * 60 * 60 * 1000; // at most one note per person per day
 
 const attempted = new Set();
+const mediaNoteTimes = new Map(); // sender id -> when the last note was sent
 let accountId = null;
 let running = false;
 
@@ -25,13 +31,50 @@ async function getAccountId(token) {
   return accountId;
 }
 
+function getAge(message) {
+  return Date.now() - new Date(message.created_time).getTime();
+}
+
+function saveMediaNoteTime(senderId, time) {
+  mediaNoteTimes.delete(senderId);
+  mediaNoteTimes.set(senderId, time);
+  if (mediaNoteTimes.size > MAX_TRACKED) mediaNoteTimes.delete(mediaNoteTimes.keys().next().value);
+}
+
+async function sendMediaNoteOncePerDay(conversation, senderId, ownId, token) {
+  if (Date.now() - (mediaNoteTimes.get(senderId) || 0) < MEDIA_NOTE_GAP_MS) return;
+  // Memory is lost when the server restarts, so the chat itself is checked too
+  const { data } = await callInstagram(
+    `${conversation.id}/messages?fields=created_time,from,message&limit=100`,
+    token
+  );
+  const lastNote = (data || []).find((item) => item.from?.id === ownId && item.message === MEDIA_NOTE);
+  if (lastNote && getAge(lastNote) < MEDIA_NOTE_GAP_MS) {
+    saveMediaNoteTime(senderId, new Date(lastNote.created_time).getTime());
+    return;
+  }
+  saveMediaNoteTime(senderId, Date.now());
+  await sendInstagramReply(ownId, senderId, MEDIA_NOTE, token);
+  console.log('[Instagram Poller] Media note sent.');
+}
+
 async function replyIfNeeded(conversation, ownId, token) {
   const messages = conversation.messages?.data || []; // newest first
   const latest = messages[0];
   // Our own message being the latest means this chat is already answered
-  if (!latest?.message?.trim() || !latest.from?.id || latest.from.id === ownId) return;
-  const age = Date.now() - new Date(latest.created_time).getTime();
-  if (!(age >= MIN_AGE_MS && age <= MAX_AGE_MS) || attempted.has(latest.id)) return;
+  if (!latest?.from?.id || latest.from.id === ownId) return;
+  const age = getAge(latest);
+  if (!(age >= MIN_AGE_MS && age <= MAX_AGE_MS)) return;
+
+  // A reel sent right after a text must not hide that text
+  const lastOwnIndex = messages.findIndex((item) => item.from?.id === ownId);
+  const unanswered = lastOwnIndex === -1 ? messages : messages.slice(0, lastOwnIndex);
+  const latestText = unanswered.find((item) => item.message?.trim() && getAge(item) <= MAX_AGE_MS);
+  if (!latestText) {
+    await sendMediaNoteOncePerDay(conversation, latest.from.id, ownId, token);
+    return;
+  }
+  if (attempted.has(latestText.id)) return;
 
   const history = messages
     .filter((item) => item.message?.trim())
@@ -43,7 +86,7 @@ async function replyIfNeeded(conversation, ownId, token) {
   const { reply } = await generatePublicReply({ messages: history, channel: 'Instagram' });
   if (!reply) return;
   // Marked only now: if the AI was busy, the next check tries again; a failed send is not repeated
-  markAttempted(latest.id);
+  markAttempted(latestText.id);
   await sendInstagramReply(ownId, latest.from.id, reply, token);
   console.log('[Instagram Poller] Reply sent.');
 }
