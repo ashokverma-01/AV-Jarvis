@@ -132,6 +132,8 @@ export default function ChatPanel({
     isListening,
     isHandsFree,
     isSpeaking,
+    isVoiceBlocked,
+    playBlockedVoice,
     startListening,
     stopListening,
     toggleHandsFree,
@@ -179,7 +181,7 @@ export default function ChatPanel({
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }, [messages, isLoading, isCameraOn]);
+  }, [messages, isLoading, isCameraOn, isVoiceBlocked]);
 
   function handleSend(e) {
     e.preventDefault();
@@ -255,6 +257,12 @@ export default function ChatPanel({
         )}
         <div ref={bottomRef} />
       </div>
+
+      {isVoiceBlocked && (
+        <button type="button" className="voice-tap" onClick={playBlockedVoice}>
+          <Volume2 size={16} aria-hidden="true" /> Tap to hear Taniya
+        </button>
+      )}
 
       <form className="chat-input-bar" onSubmit={handleSend}>
         <input

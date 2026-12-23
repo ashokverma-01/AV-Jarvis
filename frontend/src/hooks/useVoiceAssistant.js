@@ -1,15 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+// 0.05 seconds of silence
+const SILENT_CLIP =
+  `data:audio/wav;base64,${btoa(
+    'RIFF\xb4\x01\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x40\x1f\0\0\x01\0\x08\0data\x90\x01\0\0' + '\x80'.repeat(400)
+  )}`;
+
+const isAndroid = /android/i.test(navigator.userAgent);
+
 export function useVoiceAssistant({ onFinalTranscript, lang = 'en-IN' }) {
   const [isListening, setIsListening] = useState(false);
   const [isHandsFree, setIsHandsFree] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isVoiceBlocked, setIsVoiceBlocked] = useState(false);
+  const audioRef = useRef(null);
   const recognitionRef = useRef(null);
   const handsFreeRef = useRef(false);
-  const speakingRef = useRef(false);
+  const heardRef = useRef(false); // one message per tap on the mic
+  const isReplyingRef = useRef(false); // from asking for the voice until it has finished
 
   handsFreeRef.current = isHandsFree;
-  speakingRef.current = isSpeaking;
 
   useEffect(() => {
     const SpeechRecognition =
@@ -18,7 +28,7 @@ export function useVoiceAssistant({ onFinalTranscript, lang = 'en-IN' }) {
     if (!SpeechRecognition) return;
 
     const recognition = new SpeechRecognition();
-    recognition.continuous = true;
+    recognition.continuous = !isAndroid; // Android can repeat a sentence in continuous mode
     recognition.interimResults = false;
     recognition.lang = lang;
 
@@ -28,8 +38,10 @@ export function useVoiceAssistant({ onFinalTranscript, lang = 'en-IN' }) {
       if (!transcript) return;
 
       if (handsFreeRef.current) {
-        onFinalTranscript?.(transcript);
-      } else {
+        // Otherwise Taniya would hear and answer herself
+        if (!isReplyingRef.current) onFinalTranscript?.(transcript);
+      } else if (!heardRef.current) {
+        heardRef.current = true;
         onFinalTranscript?.(transcript);
         recognition.stop();
       }
@@ -42,7 +54,7 @@ export function useVoiceAssistant({ onFinalTranscript, lang = 'en-IN' }) {
     };
 
     recognition.onend = () => {
-      if (handsFreeRef.current && !speakingRef.current) {
+      if (handsFreeRef.current && !isReplyingRef.current) {
         try {
           recognition.start();
         } catch {
@@ -60,24 +72,36 @@ export function useVoiceAssistant({ onFinalTranscript, lang = 'en-IN' }) {
     };
   }, [lang, onFinalTranscript]);
 
+  // iPhones only let a player speak later if it was started during a tap, so this one player is kept for good
+  const unlockAudio = useCallback(() => {
+    if (!audioRef.current) audioRef.current = new Audio();
+    const audio = audioRef.current;
+    audio.onplay = null;
+    audio.onended = null;
+    audio.src = SILENT_CLIP;
+    audio.play().catch(() => {});
+    if (window.speechSynthesis) {
+      const silence = new SpeechSynthesisUtterance(' '); // same rule for the backup voice
+      silence.volume = 0;
+      window.speechSynthesis.speak(silence);
+    }
+    setIsVoiceBlocked(false);
+  }, []);
+
   const startListening = useCallback(() => {
     if (!recognitionRef.current || isListening) return;
-    if (!audioRef.current) {
-      audioRef.current = new Audio();
-    }
-    audioRef.current.src =
-      'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
-    audioRef.current.play().catch(() => {});
-
+    unlockAudio();
     window.speechSynthesis?.cancel();
     setIsSpeaking(false);
+    heardRef.current = false;
+    isReplyingRef.current = false;
     setIsListening(true);
     try {
       recognitionRef.current.start();
     } catch {
       // Ignore if already started
     }
-  }, [isListening]);
+  }, [isListening, unlockAudio]);
 
   const stopListening = useCallback(() => {
     setIsHandsFree(false);
@@ -93,14 +117,7 @@ export function useVoiceAssistant({ onFinalTranscript, lang = 'en-IN' }) {
     } else {
       setIsHandsFree(true);
       handsFreeRef.current = true;
-      if (!audioRef.current) {
-        audioRef.current = new Audio();
-      }
-      // Unlock mobile Safari/Chrome audio on user tap
-      audioRef.current.src =
-        'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
-      audioRef.current.play().catch(() => {});
-
+      unlockAudio();
       if (window.speechSynthesis) {
         window.speechSynthesis.cancel();
         const unlock = new SpeechSynthesisUtterance('Jarvis online');
@@ -110,17 +127,26 @@ export function useVoiceAssistant({ onFinalTranscript, lang = 'en-IN' }) {
       }
       startListening();
     }
-  }, [lang, startListening, stopListening]);
+  }, [lang, startListening, stopListening, unlockAudio]);
 
-  const audioRef = useRef(null);
+  const finishReply = useCallback(() => {
+    setIsSpeaking(false);
+    isReplyingRef.current = false;
+    if (!handsFreeRef.current || !recognitionRef.current) return;
+    try {
+      recognitionRef.current.start();
+      setIsListening(true);
+    } catch {
+      // Already running
+    }
+  }, []);
 
   const speak = useCallback(async (text) => {
     if (!text) return;
+    isReplyingRef.current = true;
     window.speechSynthesis?.cancel();
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current = null;
-    }
+    audioRef.current?.pause();
+    setIsVoiceBlocked(false);
     if (recognitionRef.current && handsFreeRef.current) {
       try {
         recognitionRef.current.stop();
@@ -155,30 +181,24 @@ export function useVoiceAssistant({ onFinalTranscript, lang = 'en-IN' }) {
         const audio = audioRef.current;
         audio.src = dataUrl;
         audio.load();
-        audio.onplay = () => {
-          setIsSpeaking(true);
-          speakingRef.current = true;
-        };
-        audio.onended = () => {
-          setIsSpeaking(false);
-          speakingRef.current = false;
-          if (handsFreeRef.current && recognitionRef.current) {
-            try {
-              recognitionRef.current.start();
-              setIsListening(true);
-            } catch {
-              // Already running
-            }
-          }
-        };
-        await audio.play();
+        audio.onplay = () => setIsSpeaking(true);
+        audio.onended = finishReply;
+        try {
+          await audio.play();
+        } catch (error) {
+          if (error.name !== 'NotAllowedError') throw error;
+          setIsVoiceBlocked(true); // the ready reply waits for a tap
+        }
         return;
       }
     } catch {
       // Fallback to browser speechSynthesis
     }
 
-    if (!window.speechSynthesis) return;
+    if (!window.speechSynthesis) {
+      finishReply();
+      return;
+    }
     const utterance = new SpeechSynthesisUtterance(cleanText);
     const voices = window.speechSynthesis.getVoices();
     const femaleVoice =
@@ -196,45 +216,31 @@ export function useVoiceAssistant({ onFinalTranscript, lang = 'en-IN' }) {
     }
     utterance.rate = 1.0;
     utterance.pitch = 1.22;
-    utterance.onstart = () => {
-      setIsSpeaking(true);
-      speakingRef.current = true;
-    };
-    utterance.onend = () => {
-      setIsSpeaking(false);
-      speakingRef.current = false;
-      if (handsFreeRef.current && recognitionRef.current) {
-        try {
-          recognitionRef.current.start();
-          setIsListening(true);
-        } catch {
-          // Already running
-        }
-      }
-    };
-    utterance.onerror = () => {
-      setIsSpeaking(false);
-      speakingRef.current = false;
-    };
+    utterance.onstart = () => setIsSpeaking(true);
+    utterance.onend = finishReply;
+    utterance.onerror = finishReply;
     setTimeout(() => {
       window.speechSynthesis.speak(utterance);
     }, 60);
-  }, [lang]);
+  }, [lang, finishReply]);
+
+  const playBlockedVoice = useCallback(() => {
+    setIsVoiceBlocked(false);
+    audioRef.current?.play().catch(finishReply);
+  }, [finishReply]);
 
   const stopSpeaking = useCallback(() => {
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current = null;
-    }
+    audioRef.current?.pause();
     window.speechSynthesis?.cancel();
-    setIsSpeaking(false);
-    speakingRef.current = false;
-  }, []);
+    finishReply();
+  }, [finishReply]);
 
   return {
     isListening,
     isHandsFree,
     isSpeaking,
+    isVoiceBlocked,
+    playBlockedVoice,
     startListening,
     stopListening,
     toggleHandsFree,

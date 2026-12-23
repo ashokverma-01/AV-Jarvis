@@ -501,6 +501,23 @@ body {
   color: var(--text-muted);
 }
 
+.voice-tap {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 10px;
+  color: #03121f;
+  font: inherit;
+  font-weight: 700;
+  background: var(--accent-cyan);
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
 .chat-messages {
   flex: 1;
   display: flex;
