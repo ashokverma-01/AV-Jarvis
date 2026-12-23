@@ -1,4 +1,4 @@
-const { exec, execFile } = require('child_process');
+const { exec, execFile, spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const AuditLog = require('../models/AuditLog');
@@ -19,9 +19,12 @@ function runCommand(cmd) {
     return Promise.resolve({ skippedOnCloud: true });
   }
   return new Promise((resolve, reject) => {
-    exec(cmd, { windowsHide: true }, (error) => {
-      if (error) reject(error);
-      else resolve({ skippedOnCloud: false });
+    // stdio is ignored because exec would wait until the opened app is closed again
+    const child = spawn(cmd, { shell: true, windowsHide: true, stdio: 'ignore' });
+    child.on('error', reject);
+    child.on('exit', (code) => {
+      if (code === 0) resolve({ skippedOnCloud: false });
+      else reject(new Error(`Could not run "${cmd}" (exit code ${code}).`));
     });
   });
 }

@@ -2,8 +2,8 @@ const express = require('express');
 
 const router = express.Router();
 
-// Aria (warm, expressive female voice)
-const DEFAULT_VOICE_ID = '9BWtsMINqrJLrRacOk9x';
+// Sarah (soft female voice). Also works on the free ElevenLabs plan, unlike library voices
+const DEFAULT_VOICE_ID = 'EXAVITQu4vr4xnSDxMaL';
 
 router.post('/', async (req, res, next) => {
   try {
