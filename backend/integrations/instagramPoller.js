@@ -6,7 +6,7 @@ const POLL_INTERVAL_MS = 10 * 1000;
 const PAUSE_AFTER_ERROR_MS = 60 * 1000; // e.g. when Meta says we ask too often
 const RETRY_AFTER_MS = 30 * 1000; // e.g. when the AI is busy
 const MIN_AGE_MS = 4 * 1000; // gives the webhook time to start answering
-const MAX_AGE_MS = 5 * 60 * 60 * 1000; // covers the 2-6 AM pause; older chats never get a surprise reply
+const MAX_AGE_MS = 8 * 60 * 60 * 1000; // covers the 3-10 AM pause; older chats never get a surprise reply
 const MAX_TRACKED = 1000;
 // Instagram does not say whether it was a reel, photo or voice message, so one note covers all
 const MEDIA_NOTE =

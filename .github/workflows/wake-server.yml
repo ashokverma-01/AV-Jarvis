@@ -1,10 +1,10 @@
 name: Wake server
 
 # Wakes the free Render server after its night pause, or if it fell asleep during the day.
-# Hourly from 6:07 AM to 1:07 AM India time.
+# Hourly from 10:07 AM to 2:07 AM India time.
 on:
   schedule:
-    - cron: '37 0-19 * * *'
+    - cron: '37 4-20 * * *'
   workflow_dispatch:
 
 permissions: {}

@@ -5,11 +5,20 @@ const { generatePublicReply } = require('../services/openaiService');
 let botClient = null;
 let botReady = false;
 
+// The library does not catch its own errors when the WhatsApp page reloads, which would stop the whole server
+function keepServerAliveOnWhatsappErrors() {
+  process.on('unhandledRejection', (error) => {
+    if (!/whatsapp-web\.js|puppeteer/.test(error?.stack || '')) throw error;
+    console.error('[WhatsApp Bot] Page error, Taniya keeps running:', error.message);
+  });
+}
+
 function initWhatsappBot() {
   if (process.platform !== 'win32' && process.env.ENABLE_WHATSAPP_BOT !== 'true') {
     return;
   }
 
+  keepServerAliveOnWhatsappErrors();
   botClient = new Client({
     authStrategy: new LocalAuth({ dataPath: './.wwebjs_auth' }),
     puppeteer: { headless: true, args: ['--no-sandbox'] },
