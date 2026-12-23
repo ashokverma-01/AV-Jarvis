@@ -1,0 +1,42 @@
+const MAX_REPLY_BYTES = 1000; // Instagram's limit for one text message
+
+function trimToBytes(text, maxBytes) {
+  let result = '';
+  let size = 0;
+  for (const char of text) {
+    size += Buffer.byteLength(char);
+    if (size > maxBytes) break;
+    result += char;
+  }
+  return result;
+}
+
+async function callInstagram(path, token, body) {
+  const version = process.env.IG_GRAPH_VERSION?.trim() || 'v27.0';
+  const response = await fetch(`https://graph.facebook.com/${version}/${path}`, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: body && JSON.stringify(body),
+    signal: AbortSignal.timeout(30000),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const hint = data.error?.code === 190 ? ' Update IG_PAGE_ACCESS_TOKEN.' : '';
+    throw new Error(
+      `Meta rejected the request (HTTP ${response.status}, code ${data.error?.code}): ${data.error?.message}.${hint}`
+    );
+  }
+  return data;
+}
+
+// Returns the text that was actually sent
+async function sendInstagramReply(accountId, recipientId, text, token) {
+  const finalText = trimToBytes(text, MAX_REPLY_BYTES);
+  await callInstagram(`${accountId}/messages`, token, {
+    recipient: { id: recipientId },
+    message: { text: finalText },
+  });
+  return finalText;
+}
+
+module.exports = { callInstagram, sendInstagramReply };

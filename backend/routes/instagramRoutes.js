@@ -1,10 +1,10 @@
 const express = require('express');
 const crypto = require('crypto');
 const { generatePublicReply } = require('../services/openaiService');
+const { sendInstagramReply } = require('../services/instagramService');
 
 const router = express.Router();
 
-const MAX_REPLY_BYTES = 1000; // Instagram's limit for one text message
 const HISTORY_LIMIT = 10;
 const HISTORY_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_TRACKED = 1000;
@@ -50,33 +50,6 @@ function saveHistory(senderId, messages) {
   }
 }
 
-function trimToBytes(text, maxBytes) {
-  let result = '';
-  let size = 0;
-  for (const char of text) {
-    size += Buffer.byteLength(char);
-    if (size > maxBytes) break;
-    result += char;
-  }
-  return result;
-}
-
-async function sendInstagramMessage(accountId, recipientId, text, pageToken) {
-  const version = process.env.IG_GRAPH_VERSION?.trim() || 'v27.0';
-  const response = await fetch(`https://graph.facebook.com/${version}/${accountId}/messages`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${pageToken}` },
-    body: JSON.stringify({ recipient: { id: recipientId }, message: { text } }),
-  });
-  if (!response.ok) {
-    const { error } = await response.json().catch(() => ({}));
-    const hint = error?.code === 190 ? ' Update IG_PAGE_ACCESS_TOKEN.' : '';
-    throw new Error(
-      `Meta rejected the reply (HTTP ${response.status}, code ${error?.code}): ${error?.message}.${hint}`
-    );
-  }
-}
-
 async function handleEvent(event, accountId, pageToken) {
   const senderId = event.sender?.id;
   const text = event.message?.text?.trim();
@@ -87,8 +60,7 @@ async function handleEvent(event, accountId, pageToken) {
   const { reply } = await generatePublicReply({ messages, channel: 'Instagram' });
   if (!reply) return;
 
-  const finalReply = trimToBytes(reply, MAX_REPLY_BYTES);
-  await sendInstagramMessage(accountId, senderId, finalReply, pageToken);
+  const finalReply = await sendInstagramReply(accountId, senderId, reply, pageToken);
   console.log('[Instagram Webhook] Reply sent.');
   saveHistory(senderId, [...messages, { role: 'assistant', content: finalReply }]);
 }
