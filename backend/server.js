@@ -26,6 +26,22 @@ app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors({ origin: process.env.FRONTEND_URL || 'http://localhost:5173' }));
 app.use(express.json({ limit: '5mb' }));
 
+app.get('/privacy', (req, res) => {
+  res.type('html').send(`<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Privacy Policy - AV Jarvis AI</title></head>
+<body style="font-family:sans-serif;max-width:720px;margin:40px auto;padding:0 16px;line-height:1.6;">
+  <h1>Privacy Policy for AV Jarvis AI</h1>
+  <p>Last updated: December 2026</p>
+  <p>AV Jarvis AI ("we", "our") uses Meta Platform APIs (Instagram Messaging API) to receive incoming Instagram Direct Messages via webhook and generate automated AI replies on behalf of connected accounts.</p>
+  <h2>Data We Process</h2>
+  <p>We process incoming message text and sender identifiers solely to generate and return replies in real time. Messages and conversation metadata may be processed using cloud infrastructure (Render, MongoDB Atlas, and Google Gemini API).</p>
+  <h2>Data Deletion &amp; Contact</h2>
+  <p>To request deletion of your data or for any privacy questions, contact us at <a href="mailto:ak228308@gmail.com">ak228308@gmail.com</a>.</p>
+</body>
+</html>`);
+});
+
 app.use('/api/health', healthRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/gmail', gmailRoutes);
