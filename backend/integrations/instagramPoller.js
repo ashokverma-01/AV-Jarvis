@@ -32,7 +32,6 @@ async function replyIfNeeded(conversation, ownId, token) {
   if (!latest?.message?.trim() || !latest.from?.id || latest.from.id === ownId) return;
   const age = Date.now() - new Date(latest.created_time).getTime();
   if (!(age >= MIN_AGE_MS && age <= MAX_AGE_MS) || attempted.has(latest.id)) return;
-  markAttempted(latest.id);
 
   const history = messages
     .filter((item) => item.message?.trim())
@@ -43,6 +42,8 @@ async function replyIfNeeded(conversation, ownId, token) {
     }));
   const { reply } = await generatePublicReply({ messages: history, channel: 'Instagram' });
   if (!reply) return;
+  // Marked only now: if the AI was busy, the next check tries again; a failed send is not repeated
+  markAttempted(latest.id);
   await sendInstagramReply(ownId, latest.from.id, reply, token);
   console.log('[Instagram Poller] Reply sent.');
 }
