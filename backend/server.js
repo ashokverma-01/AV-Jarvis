@@ -73,7 +73,10 @@ if (fs.existsSync(distPath)) {
 app.use(notFound);
 app.use(errorHandler);
 
-app.listen(PORT, () => {
+// On the PC only this computer may connect: Taniya can control it and has no login
+const HOST = process.platform === 'win32' ? '127.0.0.1' : undefined;
+
+app.listen(PORT, HOST, () => {
   console.log(`AV JARVIS Backend running on http://localhost:${PORT}`);
   initWhatsappBot();
   startInstagramPoller();

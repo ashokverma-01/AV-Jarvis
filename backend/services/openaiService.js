@@ -12,6 +12,7 @@ const {
   readClipboard,
   takeScreenshot,
 } = require('./desktopService');
+const { openFile, closeWindow, controlVolume, controlBrightness } = require('./pcControlService');
 const {
   listRecentEmails,
   sendEmail,
@@ -43,7 +44,7 @@ Current India Time (IST): ${nowIST}.
 Always speak in a natural female persona (in Hindi/Hinglish always use feminine grammar like "kar rahi hoon", "bata rahi hoon", never "kar raha hoon").
 Do not use emojis in your responses.
 Personality: ${tone}${memoryBlock}
-IMPORTANT: Whenever the user asks to search anything, open a website/YouTube/Google, open an app, send a WhatsApp message, or read/send emails, IMMEDIATELY call the appropriate tool right away—do not just say you will do it.`;
+IMPORTANT: Whenever the user asks to search anything, open a website/YouTube/Google, open an app, open a file or folder, close something, change volume or brightness, send a WhatsApp message, or read/send emails, IMMEDIATELY call the appropriate tool right away—do not just say you will do it. If a tool result has success false, say honestly that it did not work and why; if it lists choices, ask which one.`;
 }
 
 // Prompt for strangers messaging on Instagram/WhatsApp. Never add memories or owner data here.
@@ -230,6 +231,64 @@ const TOOLS = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'open_file',
+      description: 'Open a file or folder of the user by name (documents, photos, videos, music, or a folder such as Downloads).',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: 'Words from the file or folder name, without extra words like "file" or "kholo"' },
+        },
+        required: ['name'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'close_window',
+      description: 'Close an open app or file window, e.g. notepad, chrome, or part of the file name.',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: 'App name in English, or words from the window title' },
+        },
+        required: ['name'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'control_volume',
+      description: 'Read or change the PC sound volume, or mute/unmute it.',
+      parameters: {
+        type: 'object',
+        properties: {
+          action: { type: 'string', enum: ['get', 'set', 'up', 'down', 'mute', 'unmute'] },
+          value: { type: 'number', description: 'Exact level 0-100 for set, or how much to change for up/down (default 10)' },
+        },
+        required: ['action'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'control_brightness',
+      description: 'Read or change the PC screen brightness.',
+      parameters: {
+        type: 'object',
+        properties: {
+          action: { type: 'string', enum: ['get', 'set', 'up', 'down'] },
+          value: { type: 'number', description: 'Exact level 0-100 for set, or how much to change for up/down (default 10)' },
+        },
+        required: ['action'],
+      },
+    },
+  },
 ];
 
 async function executeToolCall(name, rawArgs) {
@@ -251,6 +310,18 @@ async function executeToolCall(name, rawArgs) {
   }
   if (name === 'open_application') {
     return JSON.stringify(await openApplication(args.appName));
+  }
+  if (name === 'open_file') {
+    return JSON.stringify(await openFile(args.name));
+  }
+  if (name === 'close_window') {
+    return JSON.stringify(await closeWindow(args.name));
+  }
+  if (name === 'control_volume') {
+    return JSON.stringify(await controlVolume(args.action, args.value));
+  }
+  if (name === 'control_brightness') {
+    return JSON.stringify(await controlBrightness(args.action, args.value));
   }
   if (name === 'search_files') {
     return JSON.stringify(await searchFiles(args.query, args.folder || 'Desktop'));
