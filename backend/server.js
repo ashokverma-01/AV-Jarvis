@@ -17,6 +17,7 @@ const logsRoutes = require('./routes/logsRoutes');
 const reminderRoutes = require('./routes/reminderRoutes');
 const authRoutes = require('./routes/authRoutes');
 const instagramRoutes = require('./routes/instagramRoutes');
+const { requireLogin } = require('./middleware/authMiddleware');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 
 const app = express();
@@ -53,14 +54,17 @@ app.get('/privacy', (req, res) => {
 });
 
 app.use('/api/health', healthRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/instagram', instagramRoutes); // Meta's webhook checks its own signature
+
+// Everything below is for the owner only
+app.use('/api', requireLogin);
 app.use('/api/chat', chatRoutes);
 app.use('/api/gmail', gmailRoutes);
 app.use('/api/tts', ttsRoutes);
 app.use('/api/memories', memoryRoutes);
 app.use('/api/logs', logsRoutes);
 app.use('/api/reminders', reminderRoutes);
-app.use('/api/auth', authRoutes);
-app.use('/api/instagram', instagramRoutes);
 
 const distPath = path.join(__dirname, '../frontend/dist');
 if (fs.existsSync(distPath)) {
@@ -73,7 +77,7 @@ if (fs.existsSync(distPath)) {
 app.use(notFound);
 app.use(errorHandler);
 
-// On the PC only this computer may connect: Taniya can control it and has no login
+// On the PC only this computer may connect, because Taniya can control it
 const HOST = process.platform === 'win32' ? '127.0.0.1' : undefined;
 
 app.listen(PORT, HOST, () => {

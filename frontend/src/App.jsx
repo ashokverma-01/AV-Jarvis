@@ -9,7 +9,7 @@ import {
   AppsDashboard,
   SettingsDashboard,
 } from './components/Dashboards.jsx';
-import { checkBackendHealth } from './services/api.js';
+import { checkBackendHealth, logout } from './services/api.js';
 
 const TABS = ['Assistant', 'Memory', 'Email', 'Apps', 'Settings'];
 
@@ -82,6 +82,9 @@ export default function App() {
             <option value="professional">Character: Professional</option>
             <option value="funny">Character: Funny</option>
           </select>
+          <button type="button" className="topbar-tab" onClick={() => logout().catch(() => {})}>
+            Log out
+          </button>
         </nav>
 
         <div className="status-group">

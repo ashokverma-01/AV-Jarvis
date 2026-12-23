@@ -668,3 +668,32 @@ body {
   0%, 100% { transform: scale(1); box-shadow: 0 0 36px rgba(56, 189, 248, 0.5); }
   50% { transform: scale(1.05); box-shadow: 0 0 56px rgba(56, 189, 248, 0.85); }
 }
+
+.login-screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.login-card {
+  width: min(360px, 100%);
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.login-card input {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(6, 12, 24, 0.85);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-size: 16px;
+}
+
+.login-error {
+  color: var(--accent-rose);
+  font-size: 0.85rem;
+}
