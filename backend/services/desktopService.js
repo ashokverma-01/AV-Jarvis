@@ -2,6 +2,7 @@ const { exec, execFile, spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const AuditLog = require('../models/AuditLog');
+const { getDesktopFolder } = require('./resumeService');
 
 const ALLOWED_APPS = {
   chrome: 'start chrome',
@@ -73,7 +74,7 @@ async function openApplication(appName) {
 
 async function searchFiles(query, folder = 'Desktop') {
   const userHome = process.env.USERPROFILE || 'C:\\Users';
-  const baseDir = path.join(userHome, folder);
+  const baseDir = folder === 'Desktop' ? await getDesktopFolder() : path.join(userHome, folder);
 
   if (!fs.existsSync(baseDir)) {
     return { success: false, message: `Folder not found: ${baseDir}` };
@@ -157,10 +158,10 @@ async function takeScreenshot() {
   if (process.platform !== 'win32') {
     return { success: false, message: 'Screenshots are only available on local Windows 11.' };
   }
-  const filePath = path.join(process.env.USERPROFILE || 'C:\\Users', 'Desktop', `jarvis-screenshot-${Date.now()}.png`);
-  const psScript = `Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp=New-Object System.Drawing.Bitmap $b.Width,$b.Height; $g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size); $bmp.Save('${filePath}');`;
+  const filePath = path.join(await getDesktopFolder(), `jarvis-screenshot-${Date.now()}.png`);
+  const psScript = `Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp=New-Object System.Drawing.Bitmap $b.Width,$b.Height; $g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size); $bmp.Save($env:TANIYA_FILE);`;
   return new Promise((resolve) => {
-    exec(`powershell -NoProfile -Command "${psScript}"`, { windowsHide: true }, async (error) => {
+    exec(`powershell -NoProfile -Command "${psScript}"`, { windowsHide: true, env: { ...process.env, TANIYA_FILE: filePath } }, async (error) => {
       if (error) {
         resolve({ success: false, message: 'Could not capture screenshot.' });
         return;
