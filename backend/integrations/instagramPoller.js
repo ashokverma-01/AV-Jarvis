@@ -9,9 +9,9 @@ const MIN_AGE_MS = 4 * 1000; // gives the webhook time to start answering
 const MAX_AGE_MS = 8 * 60 * 60 * 1000; // covers the 3-10 AM pause; older chats never get a surprise reply
 const MAX_TRACKED = 1000;
 // Instagram does not say whether it was a reel, photo or voice message, so one note covers all
-const MEDIA_NOTE =
-  'Dhanyavaad! Main ek AI assistant hoon, isliye reel, photo ya voice message dekh ya sun nahi sakti. ' +
-  'Owner khud dekhkar aapko reply karenge. 😊';
+const MEDIA_NOTE_START =
+  'Dhanyavaad! Main ek AI assistant hoon, isliye reel, photo ya voice message dekh ya sun nahi sakti.';
+const MEDIA_NOTE = `${MEDIA_NOTE_START} AV sir khud dekhkar aapko reply karenge. 😊`;
 const MEDIA_NOTE_GAP_MS = 24 * 60 * 60 * 1000; // at most one note per person per day
 
 const attempted = new Set();
@@ -53,7 +53,7 @@ async function sendMediaNoteOncePerDay(chatId, senderId, ownId, token) {
     `${chatId}/messages?fields=created_time,from,message&limit=100`,
     token
   );
-  const lastNote = (data || []).find((item) => item.from?.id === ownId && item.message === MEDIA_NOTE);
+  const lastNote = (data || []).find((item) => item.from?.id === ownId && item.message?.startsWith(MEDIA_NOTE_START));
   if (lastNote && getAge(lastNote) < MEDIA_NOTE_GAP_MS) {
     saveMediaNoteTime(senderId, new Date(lastNote.created_time).getTime());
     return;
