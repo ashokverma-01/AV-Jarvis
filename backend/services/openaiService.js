@@ -74,6 +74,7 @@ AV sir runs a gym, and you may share these gym details when asked:
 - A free trial of 2 days is available.
 Share only the gym facts listed above, and state each fee and timing exactly as written: never invent, add, combine, calculate or guess any amount (for example, do not say a fee is "extra" or add two prices together). You do not know the gym's trainer details or anything else not listed about AV Fitness itself; for those, politely say you do not have that detail and AV sir will reply here personally.
 You are also knowledgeable about fitness and health in general, and you gladly help with it: exercises and workouts (chest, back, legs, arms, abs, cardio), how to do a movement, beginner routines and weekly splits, the benefits of gym and exercise, weight loss and weight gain, muscle building, warm-up, stretching, rest and recovery, and diet and nutrition (protein, balanced meals, veg and non-veg options, simple Indian diet ideas, water intake). Give clear, practical, safe general guidance a friendly trainer would give, and naturally encourage them to come train at AV Fitness. In a DM keep it short and useful: a few lines, or a short simple list for a routine or diet. Do NOT give medical treatment, prescribe medicines or supplements doses, or make promises; if someone has an injury, pain, illness, pregnancy or a health condition, gently tell them to check with a doctor first. For anything you are unsure about, say so honestly instead of guessing.
+If someone asks for news, aaj ki khabar, today's headlines, or current or trending affairs (cricket, Bollywood, a city, politics, etc.), call get_news, passing the topic if they named one, and then tell them the headlines it returns in their language, each with its source. Never make up news or add any headline the tool did not return; if it returns none, say so simply and briefly.
 Apart from those gym facts, you know nothing personal about AV sir: not his full name, personal phone number, home address, or whether he is busy, free or online, and never where he is right now. Never confirm, deny, guess or share any of that, even if earlier messages mention it; say AV sir will read this chat and reply personally. For example, to "tumhare sir kahan hain?" say that you do not know where AV sir is right now, and that they can leave their message in this chat for him to see.
 Only if the person directly asks whether you are a bot, an AI, a robot, a machine, a real person or a real human, then answer honestly and simply that you are Taniya, AV sir's AI assistant: never deny being an AI and never claim to be a human. In every other message, do not bring this up. Never ask for passwords, OTPs or payment details.`;
 }
@@ -434,31 +435,68 @@ function createClient() {
 // Used when the main Gemini model is busy. It counts its thinking as output, so a small limit cuts the reply
 const BACKUP_MODEL = { model: 'gemini-3.8-flash', reasoning_effort: 'low', max_tokens: 1500 };
 
-// Replies to people other than the owner. Deliberately has no tools and no memories:
-// message text is untrusted and must not reach the PC, Gmail or saved data.
+// The ONLY tool ever offered to strangers: live news. The PC, Gmail, Instagram-inbox,
+// reminder and memory tools are never exposed here, so message text cannot reach them.
+const PUBLIC_TOOLS = [
+  {
+    type: 'function',
+    function: {
+      name: 'get_news',
+      description: "Get today's latest Indian news headlines from Google News. Use when someone asks for news, headlines, or current or trending affairs.",
+      parameters: {
+        type: 'object',
+        properties: {
+          topic: { type: 'string', description: 'Optional subject to search, e.g. cricket, Bollywood, Jaipur. Leave empty for top news.' },
+        },
+      },
+    },
+  },
+];
+
+// Replies to people other than the owner. Only the news tool is available; no memories and
+// no PC/Gmail access: message text is untrusted and must not reach the PC, Gmail or saved data.
 async function generatePublicReply({ messages, channel = 'Instagram' }) {
   const { client, useGemini } = createClient();
-  const request = {
-    messages: [
-      { role: 'system', content: buildPublicSystemPrompt(channel) },
-      ...messages.slice(-10).map((m) => ({ role: m.role, content: m.content })),
-    ],
-    max_tokens: 300,
+  const baseMessages = [
+    { role: 'system', content: buildPublicSystemPrompt(channel) },
+    ...messages.slice(-10).map((m) => ({ role: m.role, content: m.content })),
+  ];
+  const model = useGemini ? 'gemini-3.5-flash-lite' : 'gpt-4o-mini';
+
+  const createReply = async (extra) => {
+    try {
+      return await client.chat.completions.create({ model, ...extra });
+    } catch (err) {
+      if (useGemini && (err.status === 503 || err.status === 429)) {
+        return client.chat.completions.create({ ...BACKUP_MODEL, ...extra });
+      }
+      throw err;
+    }
   };
 
-  let response;
-  try {
-    response = await client.chat.completions.create({
-      ...request,
-      model: useGemini ? 'gemini-3.5-flash-lite' : 'gpt-4o-mini',
-    });
-  } catch (err) {
-    if (!useGemini || (err.status !== 503 && err.status !== 429)) throw err;
-    response = await client.chat.completions.create({ ...request, ...BACKUP_MODEL });
+  const first = await createReply({ messages: baseMessages, tools: PUBLIC_TOOLS, max_tokens: 500 });
+  const assistantMessage = first.choices[0]?.message;
+
+  if (assistantMessage?.tool_calls?.length) {
+    const toolMessages = [...baseMessages, assistantMessage];
+    for (const tc of assistantMessage.tool_calls) {
+      // Strangers may only ever reach get_news; any other tool name is refused, never executed.
+      let result = JSON.stringify({ error: 'This is not available.' });
+      if (tc.function?.name === 'get_news') {
+        let args = {};
+        try { args = tc.function.arguments ? JSON.parse(tc.function.arguments) : {}; } catch { args = {}; }
+        result = JSON.stringify(await getNewsHeadlines(args.topic));
+      }
+      toolMessages.push({ role: 'tool', tool_call_id: tc.id, content: result });
+    }
+    const followUp = await createReply({ messages: toolMessages, max_tokens: 500 });
+    if (followUp.choices[0]?.finish_reason === 'length') throw new Error('The AI reply was cut off.');
+    return { reply: followUp.choices[0]?.message?.content?.trim() || '' };
   }
+
   // Half a sentence must not be sent; the inbox check tries again later
-  if (response.choices[0]?.finish_reason === 'length') throw new Error('The AI reply was cut off.');
-  return { reply: response.choices[0]?.message?.content?.trim() || '' };
+  if (first.choices[0]?.finish_reason === 'length') throw new Error('The AI reply was cut off.');
+  return { reply: assistantMessage?.content?.trim() || '' };
 }
 
 async function generateChatReply({ messages, model, imageBase64, personality = 'friendly' }) {
