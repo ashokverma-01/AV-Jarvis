@@ -253,13 +253,30 @@ foreach ($t in $targets) {
     } catch { $skipped++ }
   }
 }
-@{ freedMB = [math]::Round($freed / 1MB, 1); deleted = $deleted; skipped = $skipped } | ConvertTo-Json -Compress`;
+$recycleMB = 0.0; $recycleCount = 0; $recycleCleared = $false
+if ($env:TANIYA_RECYCLE -eq 'true') {
+  try {
+    $shell = New-Object -ComObject Shell.Application
+    $bin = $shell.Namespace(0xA)
+    if ($bin) {
+      foreach ($i in @($bin.Items())) {
+        try { $recycleMB += [double]$i.ExtendedProperty('System.Size') } catch {}
+        $recycleCount++
+      }
+    }
+    Clear-RecycleBin -Force -ErrorAction Stop
+    $recycleCleared = $true
+  } catch {
+    $recycleCleared = $true
+  }
+}
+@{ freedMB = [math]::Round($freed / 1MB, 1); deleted = $deleted; skipped = $skipped; recycleMB = [math]::Round($recycleMB / 1MB, 1); recycleCount = $recycleCount; recycleCleared = $recycleCleared } | ConvertTo-Json -Compress`;
 
-async function cleanTemp() {
+async function cleanTemp({ recycleBin = false } = {}) {
   if (process.platform !== 'win32') return NOT_ON_PC;
   try {
-    const result = await runPowerShell(CLEAN_TEMP_SCRIPT, {}, 120000);
-    await log('clean_temp', `${result.freedMB}MB`, true);
+    const result = await runPowerShell(CLEAN_TEMP_SCRIPT, { TANIYA_RECYCLE: recycleBin ? 'true' : 'false' }, 120000);
+    await log('clean_temp', `${result.freedMB}MB${result.recycleCleared ? `+bin ${result.recycleMB}MB` : ''}`, true);
     return { success: true, ...result };
   } catch (error) {
     await log('clean_temp', 'failed', false);
