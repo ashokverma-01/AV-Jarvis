@@ -37,12 +37,18 @@ export default function ChatPanel({
   const captureFrame = useCallback(() => {
     const video = videoRef.current;
     if (!video || !cameraOnRef.current || video.readyState < 2) return null;
+    // Capture at the camera's own size, capped to 960px on the long edge, so Taniya
+    // can read smaller text and details, while the image stays light to send.
+    const vw = video.videoWidth || 640;
+    const vh = video.videoHeight || 480;
+    const MAX = 960;
+    const scale = Math.min(1, MAX / Math.max(vw, vh));
     const canvas = document.createElement('canvas');
-    canvas.width = 320;
-    canvas.height = 240;
+    canvas.width = Math.round(vw * scale);
+    canvas.height = Math.round(vh * scale);
     const ctx = canvas.getContext('2d');
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL('image/jpeg', 0.5);
+    return canvas.toDataURL('image/jpeg', 0.72);
   }, []);
 
   const toggleCamera = useCallback(async () => {
@@ -85,7 +91,7 @@ export default function ChatPanel({
 
     try {
       const needsVision =
-        /dekh|dikha|kapde|shirt|face|camera|look|see|wearing|pehna|kaisa|photo|image|hath|haath|hand|hold|pakda|kya hai|what is|ye kya|color|rang/i.test(
+        /dekh|dikha|kapde|shirt|face|chehra|camera|look|see|wearing|pehna|kaisa|photo|image|hath|haath|hand|hold|pakda|kya hai|what is|ye kya|color|rang|padh|read|likha|text|number|count|gin|kitne|scan|identify|pehchan|screen me/i.test(
           trimmed
         );
       const imageBase64 = needsVision ? captureFrame() : null;
