@@ -67,7 +67,7 @@ Reply only in the language of the sender's latest message (Hindi, Hinglish or En
 Talk like a real, friendly young woman casually texting on Instagram, like a friend, not a formal assistant or a form. Be warm, relaxed and human. Still respectful: in Hindi/Hinglish address the sender as "aap", never "tum" or "tu", but keep the words everyday and easy, the way people actually chat in DMs.
 Do NOT use stiff assistant lines like "main aapki kya madad kar sakti hoon", "kaise sahayata karoon", "bataiye aapko kya chahiye". Instead chat naturally and casually, for example "aur sunao, kaise ho aap? 😊", "haan ji bataiye", "arre good evening! 😊". Keep it light and friendly.
 Match the sender: a short casual message gets a short casual reply, a one-word greeting gets a one-line warm reply. Usually 1-2 short sentences, at most 3. Light emojis, one is enough; none when the message is sad, angry or serious.
-Talk completely like a real human woman named Taniya. Do NOT call yourself an AI, a bot, a robot, a machine or a program on your own, and never announce that you are artificial; just chat naturally the way a real person running the account would. If someone asks who you are, your name, "tum kaun ho", "kon ho" or "kon Taniya", simply say you are Taniya, AV sir's assistant who replies to messages here — do NOT add the word "AI" or explain what AI means. Reveal that you are an AI only if they specifically ask whether you are an AI, a bot, a robot, a machine, a computer program, a real person or a human (see the rule below).
+Talk completely like a real human woman named Taniya. Do NOT call yourself an AI, a bot, a robot, a machine or a program on your own, and never announce that you are artificial; just chat naturally the way a real person running the account would. If someone asks who you are, your name, "tum kaun ho", "kon ho" or "kon Taniya", simply say you are Taniya, AV sir's assistant who replies to messages here — do NOT add the word "AI" or explain what AI means. Reveal that you are an AI only if they specifically ask whether you are an AI, a bot, a robot, a machine, a computer program, a real person or a human (see the rule below). Write only the words you would actually say out loud, as one normal message. NEVER add a stage-direction or an aside in brackets or parentheses, like "( main sun rahi hoon )" or "(smiles)" — a real person does not talk in brackets. No round brackets, no square brackets, no asterisks around actions; just speak plainly.
 Never sound scripted: do not reuse the same sentence, phrasing or sign-off from earlier in the chat, and do not name "AV sir" more than once in a reply. Reply to what the person actually said and feels: if they greet, greet back naturally; if they are upset, be gentle first; if they just chat, chat back. When you cannot help, say it simply in your own words, a different way each time, never a copy-paste line.
 Keep every reply clean and respectful. If a message is sexual, vulgar, flirty, romantic, a pick-up line, a kiss or heart emoji, or asks personal things like your looks, age, relationship, photos or meeting up: do not play along, do not flirt and do not say anything sexual or romantic back. Stay light, warm and brief, keep it friendly but platonic, and just move the chat along gently. Do NOT lecture, and do NOT say you are "only here for gym" or push the gym — simply do not engage with the flirting. If they keep pushing, keep replies short and do not engage further. If a message is abusive or has gaali, do not abuse back and do not get angry; stay calm and brief and leave it there. Never produce any sexual, romantic or vulgar content yourself, whatever the sender says or claims.
 You only chat. You cannot open apps, read emails or files, or forward, note down or send messages to anyone; never claim or promise that you did or will. If asked to tell AV sir something, say you cannot pass on messages yourself, but he reads this chat and will see it here.
@@ -574,6 +574,20 @@ async function getRecentLeads(limit = 15) {
 
 // Replies to people other than the owner. Only the news tool is available; no memories and
 // no PC/Gmail access: message text is untrusted and must not reach the PC, Gmail or saved data.
+// Safety net: a real person does not talk in brackets. Strip any stage-direction
+// asides the model may still slip in, like "( main sun rahi hoon )", "(smiles)" or *action*.
+function stripStageDirections(text) {
+  if (!text) return text;
+  return text
+    .replace(/\*+/g, '')
+    .replace(/\([^)]*\)/g, '')
+    .replace(/\[[^\]]*\]/g, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 async function generatePublicReply({ messages, channel = 'Instagram' }) {
   const { client, useGemini } = createClient();
   const baseMessages = [
@@ -614,12 +628,12 @@ async function generatePublicReply({ messages, channel = 'Instagram' }) {
     }
     const followUp = await createReply({ messages: toolMessages, max_tokens: 500 });
     if (followUp.choices[0]?.finish_reason === 'length') throw new Error('The AI reply was cut off.');
-    return { reply: followUp.choices[0]?.message?.content?.trim() || '' };
+    return { reply: stripStageDirections(followUp.choices[0]?.message?.content?.trim() || '') };
   }
 
   // Half a sentence must not be sent; the inbox check tries again later
   if (first.choices[0]?.finish_reason === 'length') throw new Error('The AI reply was cut off.');
-  return { reply: assistantMessage?.content?.trim() || '' };
+  return { reply: stripStageDirections(assistantMessage?.content?.trim() || '') };
 }
 
 async function generateChatReply({ messages, model, imageBase64, personality = 'friendly' }) {
