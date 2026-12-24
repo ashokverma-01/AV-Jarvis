@@ -1,6 +1,5 @@
 const { Client, LocalAuth } = require('whatsapp-web.js');
 const qrcode = require('qrcode-terminal');
-const { generatePublicReply } = require('../services/openaiService');
 
 let botClient = null;
 let botReady = false;
@@ -13,6 +12,7 @@ function keepServerAliveOnWhatsappErrors() {
   });
 }
 
+// Only for sending messages the owner asks for. Incoming messages are never answered
 function initWhatsappBot() {
   if (process.platform !== 'win32' && process.env.ENABLE_WHATSAPP_BOT !== 'true') {
     return;
@@ -31,25 +31,7 @@ function initWhatsappBot() {
 
   botClient.on('ready', () => {
     botReady = true;
-    console.log('[WhatsApp Bot] Taniya WhatsApp Auto-Reply is READY!');
-  });
-
-  botClient.on('message', async (msg) => {
-    try {
-      if (msg.fromMe || msg.from.endsWith('@g.us') || msg.isStatus) return;
-      if (!msg.body || !msg.body.trim()) return;
-
-      const { reply } = await generatePublicReply({
-        messages: [{ role: 'user', content: msg.body.trim() }],
-        channel: 'WhatsApp',
-      });
-
-      if (reply) {
-        await msg.reply(reply);
-      }
-    } catch (error) {
-      console.error('[WhatsApp Bot] Reply error:', error.message);
-    }
+    console.log('[WhatsApp Bot] WhatsApp is ready. Taniya sends messages only when AV asks, no auto-reply.');
   });
 
   botClient.initialize().catch((err) => {
