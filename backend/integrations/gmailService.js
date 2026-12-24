@@ -149,10 +149,18 @@ async function sendOneEmail(gmail, { to, subject, body }) {
 const listRecentEmails = (maxResults = 5) => withGmail((gmail) => readEmails(gmail, maxResults));
 const sendEmail = (email) => withGmail((gmail) => sendOneEmail(gmail, email));
 
+// The connected account's own Gmail address (used to email the owner his morning brief).
+const getMyAddress = () =>
+  withGmail(async (gmail) => {
+    const res = await gmail.users.getProfile({ userId: 'me' });
+    return { success: true, email: res.data.emailAddress };
+  });
+
 module.exports = {
   getAuthUrl,
   handleOAuthCallback,
   isGmailConnected,
   listRecentEmails,
   sendEmail,
+  getMyAddress,
 };

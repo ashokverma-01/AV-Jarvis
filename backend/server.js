@@ -8,6 +8,7 @@ const { connectDB } = require('./config/db');
 const { initWhatsappBot } = require('./integrations/whatsappBot');
 const { startInstagramPoller } = require('./integrations/instagramPoller');
 const { startKeepAwake } = require('./integrations/keepAwake');
+const { startMorningBrief } = require('./integrations/morningBrief');
 const healthRoutes = require('./routes/healthRoutes');
 const chatRoutes = require('./routes/chatRoutes');
 const gmailRoutes = require('./routes/gmailRoutes');
@@ -85,4 +86,5 @@ app.listen(PORT, HOST, () => {
   initWhatsappBot();
   startInstagramPoller();
   startKeepAwake();
+  startMorningBrief();
 });
