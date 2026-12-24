@@ -462,27 +462,24 @@ async function generateChatReply({ messages, model, imageBase64, personality = '
     ...recentMessages,
   ];
 
-  let response;
-  try {
-    response = await client.chat.completions.create({
-      model: activeModel,
-      messages: formattedMessages,
-      tools: TOOLS,
-      tool_choice: 'auto',
-      max_tokens: 400,
-    });
-  } catch (err) {
-    if (useGemini && (err.status === 503 || err.status === 429)) {
-      response = await client.chat.completions.create({
-        ...BACKUP_MODEL,
-        messages: formattedMessages,
-        tools: TOOLS,
-        tool_choice: 'auto',
-      });
-    } else {
+  // Tries the usual model, and falls back to the backup one when Google is busy (429/503)
+  const createReply = async (extra) => {
+    try {
+      return await client.chat.completions.create({ model: activeModel, ...extra });
+    } catch (err) {
+      if (useGemini && (err.status === 503 || err.status === 429)) {
+        return client.chat.completions.create({ ...BACKUP_MODEL, ...extra });
+      }
       throw err;
     }
-  }
+  };
+
+  const response = await createReply({
+    messages: formattedMessages,
+    tools: TOOLS,
+    tool_choice: 'auto',
+    max_tokens: 400,
+  });
 
   const choice = response.choices[0];
   const assistantMessage = choice.message;
@@ -516,10 +513,7 @@ async function generateChatReply({ messages, model, imageBase64, personality = '
       ...toolResults,
     ];
 
-    const followUp = await client.chat.completions.create({
-      model: activeModel,
-      messages: toolMessages,
-    });
+    const followUp = await createReply({ messages: toolMessages, max_tokens: 400 });
 
     return {
       reply: followUp.choices[0].message.content || '',
