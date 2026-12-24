@@ -108,7 +108,7 @@ $waitingIds = @($waiting | ForEach-Object { $_.Id })
 } | ConvertTo-Json -Compress`;
 
 // Values from the AI go in as environment variables, so they can never run as commands
-function runPowerShell(script, variables) {
+function runPowerShell(script, variables, timeoutMs = 20000) {
   const encoded = Buffer.from(
     `$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'; [Console]::OutputEncoding = [Text.Encoding]::UTF8\n${script}`,
     'utf16le'
@@ -117,7 +117,7 @@ function runPowerShell(script, variables) {
     execFile(
       'powershell.exe',
       ['-NoProfile', '-NonInteractive', '-EncodedCommand', encoded],
-      { windowsHide: true, timeout: 20000, env: { ...process.env, ...variables } },
+      { windowsHide: true, timeout: timeoutMs, env: { ...process.env, ...variables } },
       (error, stdout) => {
         if (error) return reject(new Error('Windows could not do this.'));
         try {
@@ -235,4 +235,36 @@ async function openFile(name) {
   return { success: true, opened: path.basename(matches[0]) };
 }
 
-module.exports = { openFile, closeWindow, controlVolume, controlBrightness };
+// Only ever Windows temp junk. The error-safe loop skips every file in use, so nothing
+// a running program needs is touched; freed space is measured as size before minus after.
+const CLEAN_TEMP_SCRIPT = `
+$targets = @($env:TEMP, (Join-Path $env:windir 'Temp')) | Where-Object { $_ } | Select-Object -Unique
+$freed = 0.0; $deleted = 0; $skipped = 0
+foreach ($t in $targets) {
+  if (-not (Test-Path -LiteralPath $t)) { continue }
+  foreach ($item in (Get-ChildItem -LiteralPath $t -Force -ErrorAction SilentlyContinue)) {
+    try {
+      $size = 0.0
+      if ($item.PSIsContainer) {
+        $size = [double]((Get-ChildItem -LiteralPath $item.FullName -Recurse -Force -File -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum)
+      } else { $size = [double]$item.Length }
+      Remove-Item -LiteralPath $item.FullName -Recurse -Force -ErrorAction Stop
+      $freed += $size; $deleted++
+    } catch { $skipped++ }
+  }
+}
+@{ freedMB = [math]::Round($freed / 1MB, 1); deleted = $deleted; skipped = $skipped } | ConvertTo-Json -Compress`;
+
+async function cleanTemp() {
+  if (process.platform !== 'win32') return NOT_ON_PC;
+  try {
+    const result = await runPowerShell(CLEAN_TEMP_SCRIPT, {}, 120000);
+    await log('clean_temp', `${result.freedMB}MB`, true);
+    return { success: true, ...result };
+  } catch (error) {
+    await log('clean_temp', 'failed', false);
+    return { success: false, message: `Could not clean the temp files. ${error.message}` };
+  }
+}
+
+module.exports = { openFile, closeWindow, controlVolume, controlBrightness, cleanTemp };

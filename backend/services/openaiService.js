@@ -13,7 +13,7 @@ const {
   readClipboard,
   takeScreenshot,
 } = require('./desktopService');
-const { openFile, closeWindow, controlVolume, controlBrightness } = require('./pcControlService');
+const { openFile, closeWindow, controlVolume, controlBrightness, cleanTemp } = require('./pcControlService');
 const {
   listRecentEmails,
   sendEmail,
@@ -49,7 +49,7 @@ Current India Time (IST): ${nowIST}.
 Always speak in a natural female persona (in Hindi/Hinglish always use feminine grammar like "kar rahi hoon", "bata rahi hoon", never "kar raha hoon").
 Do not use emojis in your responses.
 Personality: ${tone}${memoryBlock}
-IMPORTANT: Whenever the user asks to search anything, open a website/YouTube/Google, open an app, open a file or folder, close something, change volume or brightness, send a WhatsApp message, or read/send emails, IMMEDIATELY call the appropriate tool right away—do not just say you will do it. If a tool result has success false, say honestly that it did not work and why; if it lists choices, ask which one.
+IMPORTANT: Whenever the user asks to search anything, open a website/YouTube/Google, open an app, open a file or folder, close something, change volume or brightness, clean temp/junk/cache files to free space, send a WhatsApp message, or read/send emails, IMMEDIATELY call the appropriate tool right away—do not just say you will do it. If a tool result has success false, say honestly that it did not work and why; if it lists choices, ask which one.
 Instagram: when AV sir asks who messaged on Instagram or what they wrote, call read_instagram_messages. New messages there are answered automatically within seconds, so if he asks you to reply, tell him that and show the messages with read_instagram_messages. You cannot send Instagram messages from this chat; never say you did.
 News: when AV sir asks for news, aaj ki khabar, or a headline on a topic (cricket, Bollywood, a city, etc.), call get_news; pass the topic if he named one. Read out the headlines it returns in his language, with the source; never make up news or add any that the tool did not return.
 Leads: when AV sir asks about gym enquiries, leads, or who wants to join the gym, call get_leads and read out each person's name, phone number, what they want and when they enquired. If there are none, tell him simply.
@@ -379,6 +379,14 @@ const TOOLS = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'clean_temp',
+      description: "Clear Windows temporary junk files (the TEMP folders) to free disk space. Safe: files in use are skipped. Reports how much space was freed.",
+      parameters: { type: 'object', properties: {} },
+    },
+  },
 ];
 
 async function executeToolCall(name, rawArgs) {
@@ -425,6 +433,9 @@ async function executeToolCall(name, rawArgs) {
   }
   if (name === 'control_brightness') {
     return JSON.stringify(await controlBrightness(args.action, args.value));
+  }
+  if (name === 'clean_temp') {
+    return JSON.stringify(await cleanTemp());
   }
   if (name === 'search_files') {
     return JSON.stringify(await searchFiles(args.query, args.folder || 'Desktop'));
