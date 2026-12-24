@@ -14,6 +14,7 @@ const {
   takeScreenshot,
 } = require('./desktopService');
 const { openFile, closeWindow, controlVolume, controlBrightness, cleanTemp } = require('./pcControlService');
+const { createResume, RESUME_COLORS } = require('./resumeService');
 const {
   listRecentEmails,
   sendEmail,
@@ -53,7 +54,9 @@ IMPORTANT: Whenever the user asks to search anything, open a website/YouTube/Goo
 Instagram: when AV sir asks who messaged on Instagram or what they wrote, call read_instagram_messages. New messages there are answered automatically within seconds, so if he asks you to reply, tell him that and show the messages with read_instagram_messages. You cannot send Instagram messages from this chat; never say you did.
 News: when AV sir asks for news, aaj ki khabar, or a headline on a topic (cricket, Bollywood, a city, etc.), call get_news; pass the topic if he named one. Read out the headlines it returns in his language, with the source; never make up news or add any that the tool did not return.
 Leads: when AV sir asks about gym enquiries, leads, or who wants to join the gym, call get_leads and read out each person's name, phone number, what they want and when they enquired. If there are none, tell him simply.
-Weather: when AV sir asks about the weather or mausam, call get_weather; pass a city only if he named one, otherwise leave it empty for Behror. Tell him the temperature and sky in his language.`;
+Weather: when AV sir asks about the weather or mausam, call get_weather; pass a city only if he named one, otherwise leave it empty for Behror. Tell him the temperature and sky in his language.
+Resume: when AV sir wants a resume, CV or biodata, collect the details by asking ONE short question at a time, in this order, skipping what he already told you: whose resume and full name, phone and email, city, job he wants, education (degree, college, year), experience (company, role, dates, work done), skills, projects, languages, and the colour he likes (${RESUME_COLORS.join(', ')}; blue if he does not mind). The resume is colourful, with a coloured header. He may skip anything except name, phone or email, education and skills. When you have them, repeat every detail in English, exactly as it will be written in the file, and ask if they are correct; once he says yes, call create_resume, which saves a Word file on the Desktop of his PC. Write the resume in simple professional English. Use ONLY facts he gave: never invent or guess a company, date, degree, number, project or skill, and leave out what he did not tell you. If something he says is wrong or unclear (for example Express belongs to Node.js, not Python), ask him. Never say a file is ready, saved or can be downloaded unless create_resume returned success true.
+You cannot make any other kind of file (PDF, Excel, PowerPoint); say so honestly instead of promising it.`;
 }
 
 // Prompt for strangers messaging on Instagram/WhatsApp. Never add memories or owner data here.
@@ -392,9 +395,60 @@ const TOOLS = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'create_resume',
+      description: 'Save a resume as a Word file on the PC Desktop and open it. Call only after the user confirmed the details. Pass only facts the user gave, in English; leave out anything he did not tell.',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string' },
+          jobTitle: { type: 'string', description: 'Job he wants' },
+          color: { type: 'string', enum: RESUME_COLORS, description: 'Colour of the design, blue if he did not choose' },
+          phone: { type: 'string' },
+          email: { type: 'string' },
+          city: { type: 'string' },
+          links: { type: 'array', items: { type: 'string' }, description: 'LinkedIn, GitHub or website, if given' },
+          summary: { type: 'string', description: 'Two sentences using only the given facts' },
+          skills: { type: 'array', items: { type: 'string' } },
+          experience: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                role: { type: 'string' },
+                company: { type: 'string' },
+                dates: { type: 'string' },
+                points: { type: 'array', items: { type: 'string' }, description: 'Work he said he did there, translated into English' },
+              },
+            },
+          },
+          projects: {
+            type: 'array',
+            items: { type: 'object', properties: { name: { type: 'string' }, description: { type: 'string' } } },
+          },
+          education: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                degree: { type: 'string' },
+                institute: { type: 'string' },
+                year: { type: 'string' },
+                result: { type: 'string', description: 'Marks or grade, if given' },
+              },
+            },
+          },
+          languages: { type: 'array', items: { type: 'string' } },
+        },
+        required: ['name', 'skills', 'education'],
+      },
+    },
+  },
 ];
 
-async function executeToolCall(name, rawArgs) {
+async function executeToolCall(name, rawArgs, resumeContext = {}) {
   let args = {};
   try {
     args = rawArgs ? JSON.parse(rawArgs) : {};
@@ -441,6 +495,15 @@ async function executeToolCall(name, rawArgs) {
   }
   if (name === 'clean_temp') {
     return JSON.stringify(await cleanTemp({ recycleBin: args.recycleBin === true }));
+  }
+  if (name === 'create_resume') {
+    const result = await createResume(args, resumeContext);
+    // Told directly: if the AI were busy for the last step, he would see an error although the file exists
+    return JSON.stringify(
+      result.success
+        ? { directReply: `AV sir, resume ban gaya. Desktop par "${result.fileName}" naam se save hai aur abhi khul raha hai. Ek baar poora padh lijiye, kuch badalna ho to bataiye.` }
+        : result
+    );
   }
   if (name === 'search_files') {
     return JSON.stringify(await searchFiles(args.query, args.folder || 'Desktop'));
@@ -660,7 +723,11 @@ async function generateChatReply({ messages, model, imageBase64, personality = '
     ? 'gemini-3.5-flash-lite'
     : model || 'gpt-4o-mini';
 
-  const recentMessages = messages.slice(-6).map((m, idx, arr) => {
+  // A resume is collected over many questions, so its answers must not drop out of view
+  const longChat = messages.slice(-40);
+  const isResumeChat = longChat.some((m) => /resume|biodata|bio data|\bcv\b/i.test(m.content));
+
+  const recentMessages = (isResumeChat ? longChat : messages.slice(-6)).map((m, idx, arr) => {
     const isLastUser = idx === arr.length - 1 && m.role === 'user' && imageBase64;
     if (isLastUser) {
       return {
@@ -700,7 +767,7 @@ async function generateChatReply({ messages, model, imageBase64, personality = '
     messages: formattedMessages,
     tools: TOOLS,
     tool_choice: 'auto',
-    max_tokens: 400,
+    max_tokens: isResumeChat ? 2500 : 400,
   });
 
   const choice = response.choices[0];
@@ -709,9 +776,11 @@ async function generateChatReply({ messages, model, imageBase64, personality = '
   if (assistantMessage.tool_calls && assistantMessage.tool_calls.length > 0) {
     let openUrl = null;
     const directReplies = [];
+    const said = (role) => longChat.filter((m) => m.role === role).map((m) => m.content);
+    const resumeContext = { shownText: said('assistant').at(-1), toldText: said('user').join('\n') };
     const toolResults = await Promise.all(
       assistantMessage.tool_calls.map(async (tc) => {
-        const resultStr = await executeToolCall(tc.function.name, tc.function.arguments);
+        const resultStr = await executeToolCall(tc.function.name, tc.function.arguments, resumeContext);
         try {
           const parsed = JSON.parse(resultStr);
           if (parsed.url) openUrl = parsed.url;

@@ -2,6 +2,7 @@ const { execFile, spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const AuditLog = require('../models/AuditLog');
+const { getDesktopFolder } = require('./resumeService');
 
 const USER_FOLDERS = ['Desktop', 'Documents', 'Downloads', 'Pictures', 'Videos', 'Music'];
 // Only files that are viewed, never programs or scripts
@@ -177,9 +178,10 @@ async function closeWindow(name) {
   }
 }
 
-function findFiles(words) {
+function findFiles(words, desktop) {
   const home = process.env.USERPROFILE || '';
-  const queue = USER_FOLDERS.map((folder) => ({ dir: path.join(home, folder), depth: 1 }));
+  const folders = new Set([desktop, ...USER_FOLDERS.map((folder) => path.join(home, folder))]);
+  const queue = [...folders].map((dir) => ({ dir, depth: 1 }));
   const matches = [];
   let seen = 0;
   while (queue.length && seen < MAX_ENTRIES) {
@@ -210,7 +212,9 @@ async function openFile(name) {
   if (!words.length) return { success: false, message: 'Say which file or folder to open.' };
 
   const userFolder = USER_FOLDERS.find((folder) => folder.toLowerCase() === query);
-  let matches = userFolder ? [path.join(process.env.USERPROFILE || '', userFolder)] : findFiles(words);
+  const desktop = await getDesktopFolder();
+  const folderPath = userFolder === 'Desktop' ? desktop : path.join(process.env.USERPROFILE || '', userFolder || '');
+  let matches = userFolder ? [folderPath] : findFiles(words, desktop);
   const exact = matches.filter((file) => {
     const base = path.basename(file).toLowerCase();
     return base === query || path.parse(base).name === query;
