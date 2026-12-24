@@ -30,6 +30,7 @@ const ACTIONS = {
   take_screenshot: { label: 'Took screenshot', icon: Camera },
   gmail_read: { label: 'Checked Gmail', icon: Mail },
   gmail_send: { label: 'Sent email', icon: Mail },
+  instagram_read: { label: 'Checked Instagram', icon: MessageCircle },
 };
 
 function describeAction(action) {
@@ -47,6 +48,7 @@ function describeTarget({ action, target = '' }) {
     return `"${query.join(':')}" in ${folder}`;
   }
   if (action === 'gmail_read') return `${target.replace('count:', '')} emails`;
+  if (action === 'instagram_read') return `${target.replace('count:', '')} chats`;
   if (/^(volume|brightness)/.test(action) && /^\d+$/.test(target)) return `${target}%`;
   if (/^[a-z]:\\/i.test(target)) return target.split('\\').pop();
   return target;

@@ -1,5 +1,10 @@
 const { generatePublicReply } = require('../services/openaiService');
-const { callInstagram, sendInstagramReply, isWebhookAnswering } = require('../services/instagramService');
+const {
+  callInstagram,
+  getAccountId,
+  sendInstagramReply,
+  isWebhookAnswering,
+} = require('../services/instagramService');
 
 // Backup for DMs that Meta does not deliver through the webhook: reads the inbox every 10 seconds
 const POLL_INTERVAL_MS = 10 * 1000;
@@ -18,22 +23,12 @@ const attempted = new Set();
 const finishedChats = new Map(); // chat id -> its updated_time when nothing was left to do
 const retryTimes = new Map(); // chat id -> earliest next try after a failure
 const mediaNoteTimes = new Map(); // sender id -> when the last note was sent
-let accountId = null;
 let running = false;
 let pausedUntil = 0;
 
 function markAttempted(messageId) {
   attempted.add(messageId);
   if (attempted.size > MAX_TRACKED) attempted.delete(attempted.values().next().value);
-}
-
-async function getAccountId(token) {
-  if (!accountId) {
-    const { data } = await callInstagram('me/assigned_instagram_accounts?fields=id', token);
-    if (data?.length !== 1) throw new Error(`Expected 1 Instagram account, found ${data?.length || 0}.`);
-    accountId = data[0].id;
-  }
-  return accountId;
 }
 
 function getAge(message) {

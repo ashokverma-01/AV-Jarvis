@@ -29,6 +29,17 @@ async function callInstagram(path, token, body) {
   return data;
 }
 
+let accountId = null;
+
+async function getAccountId(token) {
+  if (!accountId) {
+    const { data } = await callInstagram('me/assigned_instagram_accounts?fields=id', token);
+    if (data?.length !== 1) throw new Error(`Expected 1 Instagram account, found ${data?.length || 0}.`);
+    accountId = data[0].id;
+  }
+  return accountId;
+}
+
 // Returns the text that was actually sent
 async function sendInstagramReply(accountId, recipientId, text, token) {
   const finalText = trimToBytes(text, MAX_REPLY_BYTES);
@@ -53,4 +64,10 @@ function isWebhookAnswering(senderId) {
   return Date.now() - (webhookTimes.get(senderId) || 0) < WEBHOOK_GRACE_MS;
 }
 
-module.exports = { callInstagram, sendInstagramReply, noteWebhookMessage, isWebhookAnswering };
+module.exports = {
+  callInstagram,
+  getAccountId,
+  sendInstagramReply,
+  noteWebhookMessage,
+  isWebhookAnswering,
+};

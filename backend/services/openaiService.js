@@ -17,6 +17,7 @@ const {
   listRecentEmails,
   sendEmail,
 } = require('../integrations/gmailService');
+const { readInstagramMessages, hideMessageTexts } = require('./instagramInboxService');
 
 const PERSONALITY_PROMPTS = {
   friendly:
@@ -45,7 +46,8 @@ Current India Time (IST): ${nowIST}.
 Always speak in a natural female persona (in Hindi/Hinglish always use feminine grammar like "kar rahi hoon", "bata rahi hoon", never "kar raha hoon").
 Do not use emojis in your responses.
 Personality: ${tone}${memoryBlock}
-IMPORTANT: Whenever the user asks to search anything, open a website/YouTube/Google, open an app, open a file or folder, close something, change volume or brightness, send a WhatsApp message, or read/send emails, IMMEDIATELY call the appropriate tool right away—do not just say you will do it. If a tool result has success false, say honestly that it did not work and why; if it lists choices, ask which one.`;
+IMPORTANT: Whenever the user asks to search anything, open a website/YouTube/Google, open an app, open a file or folder, close something, change volume or brightness, send a WhatsApp message, or read/send emails, IMMEDIATELY call the appropriate tool right away—do not just say you will do it. If a tool result has success false, say honestly that it did not work and why; if it lists choices, ask which one.
+Instagram: when AV sir asks who messaged on Instagram or what they wrote, call read_instagram_messages. New messages there are answered automatically within seconds, so if he asks you to reply, tell him that and show the messages with read_instagram_messages. You cannot send Instagram messages from this chat; never say you did.`;
 }
 
 // Prompt for strangers messaging on Instagram/WhatsApp. Never add memories or owner data here.
@@ -63,6 +65,19 @@ If asked, say honestly that you are an AI assistant. Never ask for passwords, OT
 }
 
 const TOOLS = [
+  {
+    type: 'function',
+    function: {
+      name: 'read_instagram_messages',
+      description: "Show the owner the new Instagram direct messages of the last 24 hours: who wrote what.",
+      parameters: {
+        type: 'object',
+        properties: {
+          username: { type: 'string', description: 'Only when asked about one person: their name or username' },
+        },
+      },
+    },
+  },
   {
     type: 'function',
     function: {
@@ -301,6 +316,10 @@ async function executeToolCall(name, rawArgs) {
     args = {};
   }
 
+  // Shown to the owner as it is, without another round through the AI
+  if (name === 'read_instagram_messages') {
+    return JSON.stringify({ directReply: await readInstagramMessages(args.username) });
+  }
   if (name === 'get_current_time') {
     return JSON.stringify({
       localTime: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
@@ -432,7 +451,7 @@ async function generateChatReply({ messages, model, imageBase64, personality = '
     }
     return {
       role: m.role,
-      content: m.content,
+      content: m.role === 'assistant' ? hideMessageTexts(m.content) : m.content,
     };
   });
 
@@ -450,7 +469,7 @@ async function generateChatReply({ messages, model, imageBase64, personality = '
       messages: formattedMessages,
       tools: TOOLS,
       tool_choice: 'auto',
-      max_tokens: 150,
+      max_tokens: 400,
     });
   } catch (err) {
     if (useGemini && (err.status === 503 || err.status === 429)) {
@@ -470,12 +489,14 @@ async function generateChatReply({ messages, model, imageBase64, personality = '
 
   if (assistantMessage.tool_calls && assistantMessage.tool_calls.length > 0) {
     let openUrl = null;
+    const directReplies = [];
     const toolResults = await Promise.all(
       assistantMessage.tool_calls.map(async (tc) => {
         const resultStr = await executeToolCall(tc.function.name, tc.function.arguments);
         try {
           const parsed = JSON.parse(resultStr);
           if (parsed.url) openUrl = parsed.url;
+          if (parsed.directReply) directReplies.push(parsed.directReply);
         } catch {
           // Ignore
         }
@@ -486,6 +507,8 @@ async function generateChatReply({ messages, model, imageBase64, personality = '
         };
       })
     );
+
+    if (directReplies.length) return { reply: directReplies.join('\n\n'), openUrl };
 
     const toolMessages = [
       ...formattedMessages,
