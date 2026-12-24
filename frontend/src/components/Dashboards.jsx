@@ -85,6 +85,9 @@ export function MemoryDashboard() {
   );
 }
 
+// Google sends the login back to the PC's own address only
+const isOnPc = window.location.hostname === 'localhost';
+
 export function EmailDashboard() {
   const [connected, setConnected] = useState(false);
 
@@ -108,7 +111,7 @@ export function EmailDashboard() {
             {connected ? 'Connected' : 'Disconnected'}
           </span>
         </div>
-        {!connected && (
+        {!connected && isOnPc && (
           <a
             href="http://localhost:5000/api/gmail/auth"
             target="_blank"
@@ -118,6 +121,11 @@ export function EmailDashboard() {
           >
             Connect Gmail Account
           </a>
+        )}
+        {!connected && !isOnPc && (
+          <div className="metric-row">
+            <span>Connect it once on your PC (Taniya &gt; Email). Then it works here too.</span>
+          </div>
         )}
       </div>
     </section>

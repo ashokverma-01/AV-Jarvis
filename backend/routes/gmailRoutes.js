@@ -7,8 +7,8 @@ const {
 
 const router = express.Router();
 
-router.get('/status', (req, res) => {
-  res.json({ connected: isGmailConnected() });
+router.get('/status', async (req, res) => {
+  res.json({ connected: await isGmailConnected() });
 });
 
 router.get('/auth', (req, res, next) => {
