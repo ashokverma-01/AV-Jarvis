@@ -49,7 +49,9 @@ export async function sendChatMessage({
   });
 
   if (response.status === 401) window.dispatchEvent(new Event(LOGGED_OUT_EVENT));
-  const data = await response.json();
+  // The reply is empty when the backend is restarting. Not sent again by itself: an email could go out twice
+  const data = await response.json().catch(() => null);
+  if (!data) throw new Error('Taniya abhi restart ho rahi thi. 5 second baad dobara boliye.');
   if (!response.ok) {
     throw new Error(data.message || 'Failed to get AI response');
   }
