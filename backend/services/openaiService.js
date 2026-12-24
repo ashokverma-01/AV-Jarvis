@@ -1,6 +1,7 @@
 const OpenAI = require('openai');
 const Memory = require('../models/Memory');
 const Reminder = require('../models/Reminder');
+const Lead = require('../models/Lead');
 const {
   openWebsite,
   openApplication,
@@ -49,7 +50,8 @@ Do not use emojis in your responses.
 Personality: ${tone}${memoryBlock}
 IMPORTANT: Whenever the user asks to search anything, open a website/YouTube/Google, open an app, open a file or folder, close something, change volume or brightness, send a WhatsApp message, or read/send emails, IMMEDIATELY call the appropriate tool right away—do not just say you will do it. If a tool result has success false, say honestly that it did not work and why; if it lists choices, ask which one.
 Instagram: when AV sir asks who messaged on Instagram or what they wrote, call read_instagram_messages. New messages there are answered automatically within seconds, so if he asks you to reply, tell him that and show the messages with read_instagram_messages. You cannot send Instagram messages from this chat; never say you did.
-News: when AV sir asks for news, aaj ki khabar, or a headline on a topic (cricket, Bollywood, a city, etc.), call get_news; pass the topic if he named one. Read out the headlines it returns in his language, with the source; never make up news or add any that the tool did not return.`;
+News: when AV sir asks for news, aaj ki khabar, or a headline on a topic (cricket, Bollywood, a city, etc.), call get_news; pass the topic if he named one. Read out the headlines it returns in his language, with the source; never make up news or add any that the tool did not return.
+Leads: when AV sir asks about gym enquiries, leads, or who wants to join the gym, call get_leads and read out each person's name, phone number, what they want and when they enquired. If there are none, tell him simply.`;
 }
 
 // Prompt for strangers messaging on Instagram/WhatsApp. Never add memories or owner data here.
@@ -75,6 +77,7 @@ AV sir runs a gym, and you may share these gym details when asked:
 Share only the gym facts listed above, and state each fee and timing exactly as written: never invent, add, combine, calculate or guess any amount (for example, do not say a fee is "extra" or add two prices together). You do not know the gym's trainer details or anything else not listed about AV Fitness itself; for those, politely say you do not have that detail and AV sir will reply here personally.
 You are also knowledgeable about fitness and health in general, and you gladly help with it: exercises and workouts (chest, back, legs, arms, abs, cardio), how to do a movement, beginner routines and weekly splits, the benefits of gym and exercise, weight loss and weight gain, muscle building, warm-up, stretching, rest and recovery, and diet and nutrition (protein, balanced meals, veg and non-veg options, simple Indian diet ideas, water intake). Give clear, practical, safe general guidance a friendly trainer would give, and naturally encourage them to come train at AV Fitness. In a DM keep it short and useful: a few lines, or a short simple list for a routine or diet. Do NOT give medical treatment, prescribe medicines or supplements doses, or make promises; if someone has an injury, pain, illness, pregnancy or a health condition, gently tell them to check with a doctor first. For anything you are unsure about, say so honestly instead of guessing.
 If someone asks for news, aaj ki khabar, today's headlines, or current or trending affairs (cricket, Bollywood, a city, politics, etc.), call get_news, passing the topic if they named one, and then tell them the headlines it returns in their language, each with its source. Never make up news or add any headline the tool did not return; if it returns none, say so simply and briefly.
+When someone is interested in joining AV Fitness, a membership, personal training or a free trial, warmly offer to note their details so AV sir can contact them, and naturally ask for their name and phone number (ask for whatever is missing, politely, not all at once). Once they have given BOTH a name and a phone number, call save_lead with their name, phone and what they are interested in, then thank them and tell them AV sir will contact them soon. Only call save_lead when they have actually shared both; never invent or guess a name or number, and do not ask for any other personal detail.
 Apart from those gym facts, you know nothing personal about AV sir: not his full name, personal phone number, home address, or whether he is busy, free or online, and never where he is right now. Never confirm, deny, guess or share any of that, even if earlier messages mention it; say AV sir will read this chat and reply personally. For example, to "tumhare sir kahan hain?" say that you do not know where AV sir is right now, and that they can leave their message in this chat for him to see.
 Only if the person directly asks whether you are a bot, an AI, a robot, a machine, a real person or a real human, then answer honestly and simply that you are Taniya, AV sir's AI assistant: never deny being an AI and never claim to be a human. In every other message, do not bring this up. Never ask for passwords, OTPs or payment details.`;
 }
@@ -102,6 +105,19 @@ const TOOLS = [
         type: 'object',
         properties: {
           topic: { type: 'string', description: 'Optional subject to search, e.g. cricket, Bollywood, Jaipur. Leave empty for top news.' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'get_leads',
+      description: 'List the newest gym enquiries (people who shared their name and number on Instagram wanting to join AV Fitness). Use when AV sir asks about leads, enquiries, or who wants to join the gym.',
+      parameters: {
+        type: 'object',
+        properties: {
+          limit: { type: 'number', description: 'How many recent enquiries to show (default 15).' },
         },
       },
     },
@@ -351,6 +367,9 @@ async function executeToolCall(name, rawArgs) {
   if (name === 'get_news') {
     return JSON.stringify(await getNewsHeadlines(args.topic));
   }
+  if (name === 'get_leads') {
+    return JSON.stringify(await getRecentLeads(args.limit || 15));
+  }
   if (name === 'get_current_time') {
     return JSON.stringify({
       localTime: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
@@ -451,7 +470,63 @@ const PUBLIC_TOOLS = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'save_lead',
+      description: 'Save a gym enquiry when someone interested in joining AV Fitness has given BOTH their name and their phone number. Only call it once you actually have both from them.',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: "The person's name, as they gave it." },
+          phone: { type: 'string', description: 'Their phone number, as they gave it.' },
+          interest: { type: 'string', description: 'What they want, e.g. membership, personal training, free trial.' },
+        },
+        required: ['name', 'phone'],
+      },
+    },
+  },
 ];
+
+// Store a gym enquiry from a public chat. Keeps only a name, phone and interest; validates the phone.
+async function saveLead({ name, phone, interest }, channel = 'Instagram') {
+  const cleanName = String(name || '').trim().slice(0, 60);
+  const digits = String(phone || '').replace(/[^\d]/g, '');
+  if (!cleanName || digits.length < 10 || digits.length > 13) {
+    return { success: false, message: 'A valid name and phone number are needed.' };
+  }
+  try {
+    await Lead.create({
+      name: cleanName,
+      phone: digits,
+      interest: String(interest || '').trim().slice(0, 120),
+      channel,
+    });
+    return { success: true, message: 'Enquiry saved. AV sir will contact them soon.' };
+  } catch {
+    return { success: false, message: 'Could not save right now.' };
+  }
+}
+
+// For the owner: the newest gym enquiries, so Taniya can read them out.
+async function getRecentLeads(limit = 15) {
+  try {
+    const leads = await Lead.find().sort({ createdAt: -1 }).limit(limit).lean();
+    return {
+      success: true,
+      count: leads.length,
+      leads: leads.map((l) => ({
+        name: l.name,
+        phone: l.phone,
+        interest: l.interest || '',
+        channel: l.channel || 'Instagram',
+        when: new Date(l.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }),
+      })),
+    };
+  } catch {
+    return { success: false, message: 'Could not read the enquiries right now.' };
+  }
+}
 
 // Replies to people other than the owner. Only the news tool is available; no memories and
 // no PC/Gmail access: message text is untrusted and must not reach the PC, Gmail or saved data.
@@ -480,12 +555,14 @@ async function generatePublicReply({ messages, channel = 'Instagram' }) {
   if (assistantMessage?.tool_calls?.length) {
     const toolMessages = [...baseMessages, assistantMessage];
     for (const tc of assistantMessage.tool_calls) {
-      // Strangers may only ever reach get_news; any other tool name is refused, never executed.
+      // Strangers may only ever reach get_news and save_lead; any other tool name is refused, never executed.
       let result = JSON.stringify({ error: 'This is not available.' });
+      let args = {};
+      try { args = tc.function?.arguments ? JSON.parse(tc.function.arguments) : {}; } catch { args = {}; }
       if (tc.function?.name === 'get_news') {
-        let args = {};
-        try { args = tc.function.arguments ? JSON.parse(tc.function.arguments) : {}; } catch { args = {}; }
         result = JSON.stringify(await getNewsHeadlines(args.topic));
+      } else if (tc.function?.name === 'save_lead') {
+        result = JSON.stringify(await saveLead(args, channel));
       }
       toolMessages.push({ role: 'tool', tool_call_id: tc.id, content: result });
     }
