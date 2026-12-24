@@ -104,28 +104,30 @@ export function EmailDashboard() {
         <span>Email Management (Gmail OAuth2)</span>
         <Mail size={14} />
       </div>
-      <div className="metric-cards dashboard-cards">
+      <div className="metric-cards">
         <div className="metric-row">
           <span>Gmail Connection Status</span>
           <span style={{ color: connected ? 'var(--accent-emerald)' : 'var(--accent-rose)' }}>
             {connected ? 'Connected' : 'Disconnected'}
           </span>
         </div>
-        {!connected && isOnPc && (
+        {isOnPc && (
           <a
             href="http://localhost:5000/api/gmail/auth"
             target="_blank"
             rel="noreferrer"
-            className="topbar-tab active"
-            style={{ textAlign: 'center', textDecoration: 'none', padding: '10px' }}
+            className="gmail-connect-btn"
           >
-            Connect Gmail Account
+            {connected ? 'Reconnect Gmail' : 'Connect Gmail Account'}
           </a>
         )}
+        {isOnPc && connected && (
+          <p className="gmail-hint">
+            Agar Taniya email padhna band kar de (hafte mein ek baar ho sakta hai), upar "Reconnect Gmail" dabayein.
+          </p>
+        )}
         {!connected && !isOnPc && (
-          <div className="metric-row">
-            <span>Connect it once on your PC (Taniya &gt; Email). Then it works here too.</span>
-          </div>
+          <p className="gmail-hint">Ise ek baar apne PC par connect karein (Taniya &gt; Email). Phir yahan bhi chalega.</p>
         )}
       </div>
     </section>

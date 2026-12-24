@@ -1220,3 +1220,28 @@ body {
     padding-block: 16px;
   }
 }
+
+/* Gmail connect / reconnect button on the Email page */
+.gmail-connect-btn {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--accent-cyan);
+  background: rgba(14, 165, 233, 0.12);
+  border: 1px solid var(--accent-cyan);
+  transition: background 0.15s ease;
+}
+.gmail-connect-btn:hover {
+  background: rgba(14, 165, 233, 0.22);
+}
+.gmail-hint {
+  margin: 2px 2px 0;
+  font-size: 0.75rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
