@@ -10,6 +10,7 @@ import {
   Globe,
   Mail,
   MessageCircle,
+  Newspaper,
   Search,
   Sun,
   Volume2,
@@ -31,6 +32,7 @@ const ACTIONS = {
   gmail_read: { label: 'Checked Gmail', icon: Mail },
   gmail_send: { label: 'Sent email', icon: Mail },
   instagram_read: { label: 'Checked Instagram', icon: MessageCircle },
+  news_read: { label: 'Checked news', icon: Newspaper },
 };
 
 function describeAction(action) {

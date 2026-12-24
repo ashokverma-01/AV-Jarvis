@@ -18,6 +18,7 @@ const {
   sendEmail,
 } = require('../integrations/gmailService');
 const { readInstagramMessages, hideMessageTexts } = require('./instagramInboxService');
+const { getNewsHeadlines } = require('../integrations/newsService');
 
 const PERSONALITY_PROMPTS = {
   friendly:
@@ -47,7 +48,8 @@ Always speak in a natural female persona (in Hindi/Hinglish always use feminine 
 Do not use emojis in your responses.
 Personality: ${tone}${memoryBlock}
 IMPORTANT: Whenever the user asks to search anything, open a website/YouTube/Google, open an app, open a file or folder, close something, change volume or brightness, send a WhatsApp message, or read/send emails, IMMEDIATELY call the appropriate tool right away—do not just say you will do it. If a tool result has success false, say honestly that it did not work and why; if it lists choices, ask which one.
-Instagram: when AV sir asks who messaged on Instagram or what they wrote, call read_instagram_messages. New messages there are answered automatically within seconds, so if he asks you to reply, tell him that and show the messages with read_instagram_messages. You cannot send Instagram messages from this chat; never say you did.`;
+Instagram: when AV sir asks who messaged on Instagram or what they wrote, call read_instagram_messages. New messages there are answered automatically within seconds, so if he asks you to reply, tell him that and show the messages with read_instagram_messages. You cannot send Instagram messages from this chat; never say you did.
+News: when AV sir asks for news, aaj ki khabar, or a headline on a topic (cricket, Bollywood, a city, etc.), call get_news; pass the topic if he named one. Read out the headlines it returns in his language, with the source; never make up news or add any that the tool did not return.`;
 }
 
 // Prompt for strangers messaging on Instagram/WhatsApp. Never add memories or owner data here.
@@ -74,6 +76,19 @@ const TOOLS = [
         type: 'object',
         properties: {
           username: { type: 'string', description: 'Only when asked about one person: their name or username' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'get_news',
+      description: "Get today's latest Indian news headlines from Google News. Use when the owner asks for news or headlines.",
+      parameters: {
+        type: 'object',
+        properties: {
+          topic: { type: 'string', description: 'Optional subject to search, e.g. cricket, Bollywood, Jaipur. Leave empty for top news.' },
         },
       },
     },
@@ -319,6 +334,9 @@ async function executeToolCall(name, rawArgs) {
   // Shown to the owner as it is, without another round through the AI
   if (name === 'read_instagram_messages') {
     return JSON.stringify({ directReply: await readInstagramMessages(args.username) });
+  }
+  if (name === 'get_news') {
+    return JSON.stringify(await getNewsHeadlines(args.topic));
   }
   if (name === 'get_current_time') {
     return JSON.stringify({
