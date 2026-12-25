@@ -1794,3 +1794,268 @@ body::after {
   background: #ff2d55;
   margin-left: 6px;
 }
+
+/* ===== Diagnostics card, redesigned in the Taniya danger style ===== */
+.dx-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dx-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dx-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.dx-tile {
+  position: relative;
+  padding: 8px 10px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-left: 3px solid var(--tile);
+  border-radius: 3px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.04), rgba(4, 8, 16, 0.9));
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.dx-tile::after {
+  content: '';
+  position: absolute;
+  right: -20px;
+  top: -20px;
+  width: 60px;
+  height: 60px;
+  background: radial-gradient(circle, var(--tile) 0%, transparent 70%);
+  opacity: 0.25;
+  pointer-events: none;
+}
+
+.dx-tile-label {
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.dx-tile-value {
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1.1;
+  color: var(--tile);
+  text-shadow: 0 0 14px var(--tile);
+  font-variant-numeric: tabular-nums;
+}
+
+.dx-tile-hint {
+  font-size: 0.58rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dx-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 2px;
+  background: rgba(4, 8, 16, 0.85);
+  border: 1px solid rgba(0, 229, 255, 0.35);
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+
+.dx-chip b {
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.dx-chip.bad {
+  border-color: rgba(255, 45, 85, 0.6);
+}
+
+.dx-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--neon-cyan);
+  box-shadow: 0 0 8px var(--neon-cyan);
+}
+
+.dx-chip.bad .dx-dot {
+  background: var(--danger-red);
+  box-shadow: 0 0 8px var(--danger-red);
+  animation: dot-pulse 1s ease-in-out infinite;
+}
+
+.dx-chart {
+  position: relative;
+  flex: 1;
+  min-height: 90px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(255, 45, 85, 0.45);
+  border-bottom: 2px solid var(--danger-red);
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(to right, rgba(0, 229, 255, 0.05) 0 1px, transparent 1px 10%),
+    rgba(4, 8, 16, 0.85);
+  padding: 8px 10px 6px;
+  cursor: crosshair;
+  overflow: hidden;
+}
+
+.dx-chart-head,
+.dx-chart-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.dx-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dx-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 6px;
+}
+
+.lg-chat,
+.dx-bar-chat {
+  fill: #00e5ff;
+}
+
+.lg-chat {
+  background: #00e5ff;
+}
+
+.lg-act,
+.dx-bar-act {
+  fill: #ff2d55;
+}
+
+.lg-act {
+  background: #ff2d55;
+}
+
+.dx-svg {
+  flex: 1;
+  width: 100%;
+  min-height: 50px;
+  margin: 6px 0 2px;
+}
+
+.dx-grid {
+  stroke: rgba(0, 229, 255, 0.12);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.dx-col {
+  opacity: 0.85;
+  transition: opacity 0.15s;
+}
+
+.dx-col.on {
+  opacity: 1;
+  filter: drop-shadow(0 0 4px rgba(0, 229, 255, 0.9));
+}
+
+.dx-tip {
+  position: absolute;
+  top: 30px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 9px;
+  background: rgba(4, 8, 16, 0.97);
+  border: 1px solid var(--danger-red);
+  border-radius: 2px;
+  font-size: 0.64rem;
+  color: var(--text-primary);
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 2;
+  box-shadow: 0 0 12px rgba(255, 45, 85, 0.5);
+}
+
+.dx-tip strong {
+  color: var(--neon-cyan);
+}
+
+@media (max-width: 768px) {
+  .dx-tiles {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Fit the whole diagnostics card in the same space: smaller tiles and chips, chart takes the rest */
+.dx-panel .dx-tile {
+  padding: 5px 8px 4px;
+}
+
+.dx-panel .dx-tile-label {
+  font-size: 0.55rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dx-panel .dx-tile-value {
+  font-size: 1.2rem;
+}
+
+.dx-panel .dx-tile-hint {
+  font-size: 0.52rem;
+}
+
+.dx-panel .dx-chip {
+  padding: 3px 7px;
+  font-size: 0.6rem;
+}
+
+.dx-panel .dx-chart {
+  min-height: 0;
+  flex: 1 1 0;
+}
+
+.dx-panel .dx-svg {
+  min-height: 0;
+  flex: 1 1 0;
+}
+
+.dx-panel .dx-body {
+  min-height: 0;
+  overflow: hidden;
+}
