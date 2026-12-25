@@ -76,6 +76,8 @@
 
 .gt-item {
   position: relative;
+  flex: 1 1 auto;
+  align-items: center;
   display: flex;
   gap: 10px;
   padding: 9px 10px 9px 12px;
@@ -175,14 +177,6 @@
   50% { opacity: 0.35; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .gt-earth,
-  .gt-orbit,
-  .gt-dot,
-  .gt-live i {
-    animation: none;
-  }
-}
 
 /* shorter laptop screens: tighter feed and footer so nothing gets cut */
 @media (max-height: 900px) {
