@@ -16,36 +16,27 @@
   justify-content: center;
 }
 
-.gt-sphere {
-  width: 168px;
-  height: 168px;
-  filter: drop-shadow(0 0 16px rgba(0, 229, 255, 0.45));
+/* photo globe: image is cropped to the sphere, so only the planet shows */
+.gt-earth {
+  position: relative;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #02060f;
+  box-shadow: 0 0 22px rgba(0, 150, 255, 0.5), inset 0 0 18px rgba(0, 150, 255, 0.35);
   animation: gtFloat 6s ease-in-out infinite;
 }
 
-.gt-lines ellipse {
-  fill: none;
-  stroke: rgba(0, 229, 255, 0.3);
-  stroke-width: 0.8;
-}
-
-.gt-land {
-  fill: rgba(0, 255, 170, 0.5);
-  stroke: #5effc4;
-  stroke-width: 1.2;
-  filter: drop-shadow(0 0 5px rgba(0, 255, 170, 0.6));
-  animation: gtPulse 4s ease-in-out infinite;
-}
-
-.gt-scan {
-  fill: rgba(0, 229, 255, 0.35);
-  animation: gtScan 4s linear infinite;
-}
-
-.gt-rim {
-  stroke: rgba(0, 229, 255, 0.7);
-  stroke-width: 1.4;
-  filter: drop-shadow(0 0 6px rgba(0, 229, 255, 0.8));
+.gt-earth img {
+  position: absolute;
+  /* image is 960x538, globe centre (480, 268) and radius 189; scaled to 90px radius */
+  width: 455px;
+  height: auto;
+  left: -137px;
+  top: -37px;
+  max-width: none;
+  pointer-events: none;
 }
 
 .gt-orbit {
@@ -180,9 +171,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gt-sphere,
-  .gt-land,
-  .gt-scan,
+  .gt-earth,
   .gt-orbit,
   .gt-dot,
   .gt-live i {
