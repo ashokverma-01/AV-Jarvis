@@ -85,13 +85,6 @@ export default function VisualMetrics({ backendStatus, dbStatus }) {
     { label: 'Memory saved', value: totals?.memoriesSaved, hint: 'Taniya ne yaad rakha', color: 'var(--danger-amber)' },
   ];
 
-  const hexes = [
-    { label: 'API', value: backendStatus, ok: backendStatus === 'online' },
-    { label: 'DB', value: dbStatus, ok: dbStatus === 'connected' },
-    { label: 'VOICE', value: 'Eleven', ok: true },
-    { label: 'AI', value: 'Gemini', ok: true },
-  ];
-
   return (
     <section className="hud-panel metrics-panel nx-panel">
       <div className="panel-header">
@@ -188,14 +181,6 @@ export default function VisualMetrics({ backendStatus, dbStatus }) {
             </div>
           </div>
 
-          <div className="nx-hexes">
-            {hexes.map((h) => (
-              <span className={`nx-hex ${h.ok ? 'ok' : 'bad'}`} key={h.label}>
-                <b>{h.label}</b>
-                <em>{h.value}</em>
-              </span>
-            ))}
-          </div>
         </div>
       </div>
     </section>

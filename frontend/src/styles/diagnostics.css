@@ -333,12 +333,11 @@
   }
 
   .nx-hexes {
-    justify-content: space-between;
+    justify-content: center;
   }
 
   .nx-hex {
-    width: auto;
-    flex: 1;
-    height: 40px;
+    width: 64px;
+    height: 56px;
   }
 }
