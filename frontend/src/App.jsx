@@ -1,15 +1,14 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { Brain, Cpu, Mail, MessageCircle, Settings } from 'lucide-react';
 import GlobePanel from './components/GlobePanel.jsx';
 import HologramCore from './components/HologramCore.jsx';
 import VisualMetrics from './components/VisualMetrics.jsx';
 import ChatPanel from './components/ChatPanel.jsx';
-import {
-  MemoryDashboard,
-  EmailDashboard,
-  AppsDashboard,
-  SettingsDashboard,
-} from './components/Dashboards.jsx';
+// Dashboards load on first open, so the Assistant screen starts faster
+const MemoryDashboard = lazy(() => import('./components/Dashboards.jsx').then((m) => ({ default: m.MemoryDashboard })));
+const EmailDashboard = lazy(() => import('./components/Dashboards.jsx').then((m) => ({ default: m.EmailDashboard })));
+const AppsDashboard = lazy(() => import('./components/Dashboards.jsx').then((m) => ({ default: m.AppsDashboard })));
+const SettingsDashboard = lazy(() => import('./components/Dashboards.jsx').then((m) => ({ default: m.SettingsDashboard })));
 import { checkBackendHealth, logout } from './services/api.js';
 import './styles/power.css';
 import { setStill } from './utils/powerStill.js';
@@ -142,24 +141,28 @@ export default function App() {
             />
             <VisualMetrics backendStatus={backendStatus} dbStatus={dbStatus} active={power} />
           </div>
-        ) : activeTab === 'Memory' ? (
-          <MemoryDashboard />
-        ) : activeTab === 'Email' ? (
-          <EmailDashboard />
-        ) : activeTab === 'Apps' ? (
-          <AppsDashboard />
         ) : (
-          <SettingsDashboard
-            personality={personality}
-            setPersonality={setPersonality}
-            isHandsFree={isHandsFree}
-            onToggleHandsFree={() => setHandsFreeSignal((s) => s + 1)}
-            power={power}
-            onTogglePower={() => setPower((p) => !p)}
-            onLogout={() => logout().catch(() => {})}
-            backendStatus={backendStatus}
-            dbStatus={dbStatus}
-          />
+          <Suspense fallback={<section className="hud-panel dashboard-panel" />}>
+            {activeTab === 'Memory' ? (
+              <MemoryDashboard />
+            ) : activeTab === 'Email' ? (
+              <EmailDashboard />
+            ) : activeTab === 'Apps' ? (
+              <AppsDashboard />
+            ) : (
+              <SettingsDashboard
+                personality={personality}
+                setPersonality={setPersonality}
+                isHandsFree={isHandsFree}
+                onToggleHandsFree={() => setHandsFreeSignal((s) => s + 1)}
+                power={power}
+                onTogglePower={() => setPower((p) => !p)}
+                onLogout={() => logout().catch(() => {})}
+                backendStatus={backendStatus}
+                dbStatus={dbStatus}
+              />
+            )}
+          </Suspense>
         )}
 
         <ChatPanel
