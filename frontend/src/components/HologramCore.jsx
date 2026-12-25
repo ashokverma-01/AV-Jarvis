@@ -145,10 +145,6 @@ export default function HologramCore({ onSelectModule, isSpeaking = false, gaze 
             <span className="ring ring-inner" />
           </div>
           <AvatarFace src="/jarvis-avatar.jpg" isSpeaking={isSpeaking} gaze={gaze} />
-          <div className="avatar-caption">
-            <span>TANIYA</span>
-            <b className={isSpeaking ? 'live' : ''}>{isSpeaking ? 'SPEAKING' : 'ONLINE'}</b>
-          </div>
         </div>
       </div>
     </section>
