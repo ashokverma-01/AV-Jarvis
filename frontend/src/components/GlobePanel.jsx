@@ -1,7 +1,47 @@
 import React, { useEffect, useRef } from 'react';
 import { Globe } from 'lucide-react';
-import earthImg from '../assets/globe-earth.webp';
 import '../styles/globeTelemetry.css';
+
+// A neon dot-grid globe drawn in code, so it uses the project's cyan and red colors.
+const GLOBE_MERIDIANS = [-60, -30, 0, 30, 60];
+const GLOBE_PARALLELS = [-60, -30, 0, 30, 60];
+
+function NeonGlobe() {
+  const dots = [];
+  for (let lat = -75; lat <= 75; lat += 15) {
+    for (let lon = -90; lon <= 90; lon += 12) {
+      const phi = (lat * Math.PI) / 180;
+      const lam = (lon * Math.PI) / 180;
+      const x = 100 + 88 * Math.cos(phi) * Math.sin(lam);
+      const y = 100 - 88 * Math.sin(phi);
+      const depth = Math.cos(phi) * Math.cos(lam); // front-facing dots are brighter
+      if (depth > 0.05) dots.push(<circle key={`${lat}-${lon}`} cx={x.toFixed(1)} cy={y.toFixed(1)} r={(0.9 + depth * 0.9).toFixed(2)} />);
+    }
+  }
+  return (
+    <svg className="gt-earth-svg" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+      <defs>
+        <radialGradient id="gt-sphere" cx="40%" cy="35%" r="65%">
+          <stop offset="0%" stopColor="#0b3b66" />
+          <stop offset="100%" stopColor="#02101c" />
+        </radialGradient>
+      </defs>
+      <circle cx="100" cy="100" r="88" fill="url(#gt-sphere)" />
+      <g fill="none" stroke="#00e5ff" strokeOpacity="0.28" strokeWidth="0.8">
+        {GLOBE_MERIDIANS.map((deg) => (
+          <ellipse key={`m${deg}`} cx="100" cy="100" rx={Math.abs(Math.sin((deg * Math.PI) / 180)) * 88 || 0.01} ry="88" />
+        ))}
+        {GLOBE_PARALLELS.map((deg) => {
+          const r = Math.cos((deg * Math.PI) / 180) * 88;
+          const cy = 100 - Math.sin((deg * Math.PI) / 180) * 88;
+          return <ellipse key={`p${deg}`} cx="100" cy={cy.toFixed(1)} rx={r.toFixed(1)} ry={(r * 0.18).toFixed(1)} />;
+        })}
+      </g>
+      <g fill="#00e5ff" opacity="0.9">{dots}</g>
+      <circle cx="150" cy="70" r="2.6" fill="#ff2d55" />
+    </svg>
+  );
+}
 
 const TELEMETRY_FEED = [
   {
@@ -55,7 +95,9 @@ export default function GlobePanel() {
 
       <div className="gt-globe">
         <div className="gt-earth">
-          <img ref={earthRef} src={earthImg} alt="" aria-hidden="true" draggable="false" />
+          <div ref={earthRef} className="gt-earth-move">
+            <NeonGlobe />
+          </div>
         </div>
         <div className="gt-orbit" />
       </div>
