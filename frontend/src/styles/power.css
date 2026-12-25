@@ -1,0 +1,9 @@
+/* Power switch (in Settings): when OFF, the screen stops moving and stays still.
+   Taniya's voice, mic and camera are stopped from the chat panel. */
+
+body.power-off *,
+body.power-off *::before,
+body.power-off *::after {
+  animation-play-state: paused !important;
+  transition: none !important;
+}

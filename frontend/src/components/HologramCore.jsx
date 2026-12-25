@@ -24,11 +24,11 @@ const GAZE_SHIFT = { left: -36, center: 0, right: 36 };
 
 // Eyes slide sideways for gaze; the mouth opens and closes while speaking.
 // Only the eye and mouth areas move, the head stays still.
-function AvatarFace({ src, isSpeaking, gaze }) {
+function AvatarFace({ src, isSpeaking, gaze, active = true }) {
   const [open, setOpen] = useState(0);
 
   useEffect(() => {
-    if (!isSpeaking) {
+    if (!isSpeaking || !active) {
       setOpen(0);
       return undefined;
     }
@@ -41,7 +41,7 @@ function AvatarFace({ src, isSpeaking, gaze }) {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [isSpeaking]);
+  }, [isSpeaking, active]);
 
   const shift = GAZE_SHIFT[gaze] ?? 0;
   const eyeStyle = { transform: `translateX(${shift}px)`, transition: 'transform 0.35s ease' };
@@ -93,7 +93,7 @@ function AvatarFace({ src, isSpeaking, gaze }) {
   );
 }
 
-export default function HologramCore({ onSelectModule, isSpeaking = false, gaze = 'center' }) {
+export default function HologramCore({ onSelectModule, isSpeaking = false, gaze = 'center', active = true }) {
   return (
     <section className="hud-panel core-panel">
       <div className="panel-header">
@@ -149,7 +149,7 @@ export default function HologramCore({ onSelectModule, isSpeaking = false, gaze 
             <span className="ring ring-outer" />
             <span className="ring ring-inner" />
           </div>
-          <AvatarFace src="/jarvis-avatar.jpg" isSpeaking={isSpeaking} gaze={gaze} />
+          <AvatarFace src="/jarvis-avatar.jpg" isSpeaking={isSpeaking} gaze={gaze} active={active} />
         </div>
       </div>
     </section>

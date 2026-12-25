@@ -16,6 +16,7 @@ function getOrCreateSessionId() {
 }
 
 export default function ChatPanel({
+  active = true,
   onSpeakingChange,
   onUserText,
   handsFreeSignal = 0,
@@ -160,6 +161,16 @@ export default function ChatPanel({
     onSpeakingChange?.(isSpeaking);
   }, [isSpeaking, onSpeakingChange]);
 
+  // Power off: stop the mic (including hands-free), the voice and the camera
+  useEffect(() => {
+    if (active) return;
+    if (isHandsFree) toggleHandsFree();
+    stopListening();
+    stopSpeaking();
+    if (isCameraOn) toggleCamera();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
+
   useEffect(() => {
     onHandsFreeChange?.(isHandsFree);
   }, [isHandsFree, onHandsFreeChange]);
@@ -198,7 +209,7 @@ export default function ChatPanel({
 
   function handleSend(e) {
     e.preventDefault();
-    if (!input.trim() || isLoading) return;
+    if (!active || !input.trim() || isLoading) return;
     const text = input;
     setInput('');
     sendMessageText(text, false);
@@ -283,7 +294,7 @@ export default function ChatPanel({
           placeholder="Message..."
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          disabled={isLoading}
+          disabled={isLoading || !active}
         />
         {isSpeaking && (
           <button
@@ -299,6 +310,7 @@ export default function ChatPanel({
           type="button"
           className="icon-btn"
           title={isCameraOn ? 'Turn off camera' : 'Turn on Jarvis Vision'}
+          disabled={!active}
           onClick={toggleCamera}
           style={
             isCameraOn
@@ -312,6 +324,7 @@ export default function ChatPanel({
           type="button"
           className="icon-btn"
           title={isListening ? 'Stop listening' : 'Speak to Jarvis'}
+          disabled={!active}
           onClick={isListening ? stopListening : startListening}
           style={
             isListening
@@ -321,7 +334,7 @@ export default function ChatPanel({
         >
           {isListening ? <MicOff size={15} /> : <Mic size={15} />}
         </button>
-        <button type="submit" className="icon-btn" title="Send" disabled={isLoading}>
+        <button type="submit" className="icon-btn" title="Send" disabled={isLoading || !active}>
           <Send size={15} />
         </button>
       </form>

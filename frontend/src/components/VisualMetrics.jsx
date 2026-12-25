@@ -30,13 +30,14 @@ function areaPath(points) {
   return `${smoothPath(points)} L${points[points.length - 1][0]},${H} L${points[0][0]},${H} Z`;
 }
 
-export default function VisualMetrics({ backendStatus, dbStatus }) {
+export default function VisualMetrics({ backendStatus, dbStatus, active = true }) {
   const chartRef = useRef(null);
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
   const [hover, setHover] = useState(null);
 
   useEffect(() => {
+    if (!active) return undefined; // power off: no live refresh from the screen
     let alive = true;
     const load = () =>
       getActivity()
@@ -48,7 +49,7 @@ export default function VisualMetrics({ backendStatus, dbStatus }) {
       alive = false;
       clearInterval(timer);
     };
-  }, []);
+  }, [active]);
 
   const buckets = data?.buckets || [];
   const totals = data?.totals;

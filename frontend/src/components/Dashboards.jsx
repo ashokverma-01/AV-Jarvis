@@ -168,6 +168,8 @@ export function SettingsDashboard({
   setPersonality,
   isHandsFree,
   onToggleHandsFree,
+  power = true,
+  onTogglePower,
   backendStatus,
   dbStatus,
 }) {
@@ -189,6 +191,19 @@ export function SettingsDashboard({
             <option value="professional">Professional</option>
             <option value="funny">Funny</option>
           </select>
+        </div>
+        <div className="metric-row">
+          <span id="power-label">Taniya power (OFF = screen and voice stop)</span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={power}
+            aria-labelledby="power-label"
+            className={`topbar-tab switch-btn ${power ? 'active' : ''}`}
+            onClick={onTogglePower}
+          >
+            {power ? 'ON' : 'OFF'}
+          </button>
         </div>
         <div className="metric-row">
           <span id="hands-free-label">Hey Jarvis (hands-free)</span>

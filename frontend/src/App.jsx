@@ -11,6 +11,7 @@ import {
   SettingsDashboard,
 } from './components/Dashboards.jsx';
 import { checkBackendHealth, logout } from './services/api.js';
+import './styles/power.css';
 
 const TABS = [
   { name: 'Assistant', icon: MessageCircle },
@@ -30,6 +31,13 @@ export default function App() {
   const [personality, setPersonality] = useState('friendly');
   const [gaze, setGaze] = useState('center');
   const gazeTimer = useRef(null);
+  // Power switch: OFF stops the screen animations, the voice and the live refresh (server jobs keep running)
+  const [power, setPower] = useState(() => localStorage.getItem('taniya_power') !== 'off');
+
+  useEffect(() => {
+    localStorage.setItem('taniya_power', power ? 'on' : 'off');
+    document.body.classList.toggle('power-off', !power);
+  }, [power]);
 
   // "left mein dekho" / "right m dekh" moves Taniya's eyes, then they return to centre.
   const handleUserText = useCallback((text) => {
@@ -113,15 +121,16 @@ export default function App() {
       </header>
 
       <main className={`hud-grid ${activeTab === 'Assistant' ? '' : 'dashboard-open'}`}>
-        <GlobePanel />
+        <GlobePanel active={power} />
         {activeTab === 'Assistant' ? (
           <div className="center-col">
             <HologramCore
               onSelectModule={(id) => setActiveTab(id === 'character' ? 'Settings' : id)}
               isSpeaking={isSpeaking}
               gaze={gaze}
+              active={power}
             />
-            <VisualMetrics backendStatus={backendStatus} dbStatus={dbStatus} />
+            <VisualMetrics backendStatus={backendStatus} dbStatus={dbStatus} active={power} />
           </div>
         ) : activeTab === 'Memory' ? (
           <MemoryDashboard />
@@ -135,12 +144,15 @@ export default function App() {
             setPersonality={setPersonality}
             isHandsFree={isHandsFree}
             onToggleHandsFree={() => setHandsFreeSignal((s) => s + 1)}
+            power={power}
+            onTogglePower={() => setPower((p) => !p)}
             backendStatus={backendStatus}
             dbStatus={dbStatus}
           />
         )}
 
         <ChatPanel
+          active={power}
           onSpeakingChange={setIsSpeaking}
           onUserText={handleUserText}
           handsFreeSignal={handsFreeSignal}

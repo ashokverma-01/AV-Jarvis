@@ -71,10 +71,11 @@ const SWAY_MS = 14000;
 // Amplitude in percent of the photo width, so it scales with the globe size.
 const SWAY_PCT = 6.25;
 
-export default function GlobePanel() {
+export default function GlobePanel({ active = true }) {
   const earthRef = useRef(null);
 
   useEffect(() => {
+    if (!active) return undefined; // power off: the sway stops where it is
     let frame;
     const start = performance.now();
     const tick = (now) => {
@@ -84,7 +85,7 @@ export default function GlobePanel() {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [active]);
 
   return (
     <section className="hud-panel globe-panel gt-panel">
