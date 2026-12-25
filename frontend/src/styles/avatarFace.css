@@ -4,6 +4,9 @@
   z-index: 1;
   width: 190px;
   height: 190px;
+  /* fade the photo's dark square edges into the card background */
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 60%, transparent 76%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 60%, transparent 76%);
   animation: floatSlow 4s ease-in-out 0.9s infinite;
 }
 
@@ -32,10 +35,12 @@
 /* neon rings behind the photo */
 .avatar-rings {
   position: absolute;
-  inset: 0;
-  margin: auto;
-  width: clamp(230px, 42vh, 370px);
-  height: clamp(230px, 42vh, 370px);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(78%, 330px);
+  aspect-ratio: 1 / 1;
+  height: auto;
   pointer-events: none;
   z-index: 0;
 }
