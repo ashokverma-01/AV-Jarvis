@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Brain, Cpu, Mail, MessageCircle, Settings } from 'lucide-react';
 import GlobePanel from './components/GlobePanel.jsx';
 import HologramCore from './components/HologramCore.jsx';
@@ -28,6 +28,22 @@ export default function App() {
   const [isHandsFree, setIsHandsFree] = useState(false);
   const [handsFreeSignal, setHandsFreeSignal] = useState(0);
   const [personality, setPersonality] = useState('friendly');
+  const [gaze, setGaze] = useState('center');
+  const gazeTimer = useRef(null);
+
+  // "left mein dekho" / "right m dekh" moves Taniya's eyes, then they return to centre.
+  const handleUserText = useCallback((text) => {
+    const t = text.toLowerCase();
+    if (!/dekh/.test(t)) return;
+    let next = null;
+    if (/\b(left|baye|bayen|baayen|bae)\b/.test(t)) next = 'left';
+    else if (/\b(right|daye|dayen|daayen|dae)\b/.test(t)) next = 'right';
+    else if (/\b(seedha|samne|front|center|centre)\b/.test(t)) next = 'center';
+    if (!next) return;
+    setGaze(next);
+    clearTimeout(gazeTimer.current);
+    if (next !== 'center') gazeTimer.current = setTimeout(() => setGaze('center'), 5000);
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -103,6 +119,7 @@ export default function App() {
             <HologramCore
               onSelectModule={(id) => setActiveTab(id === 'character' ? 'Settings' : id)}
               isSpeaking={isSpeaking}
+              gaze={gaze}
             />
             <VisualMetrics backendStatus={backendStatus} dbStatus={dbStatus} />
           </div>
@@ -125,6 +142,7 @@ export default function App() {
 
         <ChatPanel
           onSpeakingChange={setIsSpeaking}
+          onUserText={handleUserText}
           handsFreeSignal={handsFreeSignal}
           onHandsFreeChange={setIsHandsFree}
           personality={personality}

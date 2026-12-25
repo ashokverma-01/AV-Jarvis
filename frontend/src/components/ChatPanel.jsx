@@ -17,6 +17,7 @@ function getOrCreateSessionId() {
 
 export default function ChatPanel({
   onSpeakingChange,
+  onUserText,
   handsFreeSignal = 0,
   onHandsFreeChange,
   personality = 'friendly',
@@ -84,6 +85,7 @@ export default function ChatPanel({
   const sendMessageText = useCallback(async (text, shouldSpeak = false, speakFn) => {
     const trimmed = text.trim();
     if (!trimmed) return;
+    onUserText?.(trimmed);
 
     const userMsg = { id: Date.now(), role: 'user', text: trimmed };
     setMessages((prev) => [...prev, userMsg]);

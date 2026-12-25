@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Brain, Sparkles, UserCheck, Cpu } from 'lucide-react';
+import '../styles/avatarFace.css';
 
 const MODULES = [
   { id: 'Memory', label: 'MEMORY', color: 'cyan', icon: Brain },
@@ -8,7 +9,77 @@ const MODULES = [
   { id: 'Settings', label: 'SYSTEM', color: 'blue', icon: Cpu },
 ];
 
-export default function HologramCore({ onSelectModule, isSpeaking = false }) {
+// Photo is 1024x1024. Coordinates below are in that space.
+const EYE_LEFT = { x: 370, y: 414, w: 124, h: 66 };
+const EYE_RIGHT = { x: 530, y: 414, w: 124, h: 66 };
+const JAW_Y = 598; // lower lip starts here; only this part moves when speaking
+const JAW_H = 130;
+const GAZE_SHIFT = { left: -22, center: 0, right: 22 };
+
+// Eyes slide sideways for gaze; the mouth opens and closes while speaking.
+// Only the eye and mouth areas move, the head stays still.
+function AvatarFace({ src, isSpeaking, gaze }) {
+  const [open, setOpen] = useState(0);
+
+  useEffect(() => {
+    if (!isSpeaking) {
+      setOpen(0);
+      return undefined;
+    }
+    let frame;
+    const start = performance.now();
+    const tick = (now) => {
+      // 0..30 units (about 5px on screen), ~5 open/close cycles per second
+      setOpen(15 + 15 * Math.sin(((now - start) / 100) * Math.PI));
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [isSpeaking]);
+
+  const shift = GAZE_SHIFT[gaze] ?? 0;
+  const eyeStyle = { transform: `translateX(${shift}px)`, transition: 'transform 0.35s ease' };
+  const mouthCy = JAW_Y - 4 + open / 2;
+
+  return (
+    <div className="avatar-face">
+      <img src={src} alt="AV JARVIS Holographic Avatar" className="holo-avatar-img" draggable="false" />
+      <svg className="avatar-overlay" viewBox="0 0 1024 1024" aria-hidden="true">
+        <defs>
+          <clipPath id="clip-eye-l">
+            <rect x={EYE_LEFT.x} y={EYE_LEFT.y} width={EYE_LEFT.w} height={EYE_LEFT.h} />
+          </clipPath>
+          <clipPath id="clip-eye-r">
+            <rect x={EYE_RIGHT.x} y={EYE_RIGHT.y} width={EYE_RIGHT.w} height={EYE_RIGHT.h} />
+          </clipPath>
+          <clipPath id="clip-jaw">
+            <rect x="380" y={JAW_Y} width="264" height={JAW_H} />
+          </clipPath>
+        </defs>
+
+        {/* eyes: copy of the photo inside each eye box, shifted for gaze */}
+        <g clipPath="url(#clip-eye-l)">
+          <image href={src} x="0" y="0" width="1024" height="1024" style={eyeStyle} />
+        </g>
+        <g clipPath="url(#clip-eye-r)">
+          <image href={src} x="0" y="0" width="1024" height="1024" style={eyeStyle} />
+        </g>
+
+        {/* mouth: dark gap that opens between the lips */}
+        {isSpeaking && (
+          <ellipse cx="512" cy={mouthCy} rx="54" ry={open / 2 + 3} fill="#02101c" opacity="0.9" />
+        )}
+
+        {/* lower lip and chin: copy of the photo moved down while speaking */}
+        <g clipPath="url(#clip-jaw)">
+          <image href={src} x="0" y="0" width="1024" height="1024" transform={`translate(0 ${isSpeaking ? open : 0})`} />
+        </g>
+      </svg>
+    </div>
+  );
+}
+
+export default function HologramCore({ onSelectModule, isSpeaking = false, gaze = 'center' }) {
   return (
     <section className="hud-panel core-panel">
       <div className="panel-header">
@@ -60,11 +131,7 @@ export default function HologramCore({ onSelectModule, isSpeaking = false }) {
             <path className="circuit-flow flow-3" d="M0 112 H12 V208 H132 V178" stroke="#fb7185" strokeWidth="3" strokeLinecap="round" />
             <path className="circuit-flow flow-4" d="M0 118 H16 V204 H136 V178" stroke="#60a5fa" strokeWidth="3" strokeLinecap="round" />
           </svg>
-          <img
-            src="/jarvis-avatar.jpg"
-            alt="AV JARVIS Holographic Avatar"
-            className={`holo-avatar-img ${isSpeaking ? 'speaking' : ''}`}
-          />
+          <AvatarFace src="/jarvis-avatar.jpg" isSpeaking={isSpeaking} gaze={gaze} />
         </div>
       </div>
     </section>
