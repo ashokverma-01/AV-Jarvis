@@ -1,9 +1,52 @@
-/* Power switch (in Settings): when OFF, the screen stops moving and stays still.
-   Taniya's voice, mic and camera are stopped from the chat panel. */
+/* Power switch in the top bar. OFF stops the looping animations (see utils/powerStill.js)
+   and the voice, mic and camera (chat panel). Entrance animations still run. */
 
-body.power-off *,
-body.power-off *::before,
-body.power-off *::after {
-  animation-play-state: paused !important;
-  transition: none !important;
+.power-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 229, 255, 0.45);
+  background: rgba(0, 20, 35, 0.6);
+  color: #00e5ff;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.power-btn .power-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #00e5ff;
+  box-shadow: 0 0 8px #00e5ff;
+}
+
+.power-btn.off {
+  border-color: rgba(255, 45, 85, 0.5);
+  color: #ff2d55;
+}
+
+.power-btn.off .power-dot {
+  background: #ff2d55;
+  box-shadow: 0 0 8px #ff2d55;
+}
+
+/* phone: sits in the top row next to the logout button and fits its height */
+@media (max-width: 768px) {
+  .topbar-nav > .power-btn {
+    order: 2;
+    flex: none;
+    min-height: 40px;
+    padding: 5px 10px;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+
+  .topbar-nav > .power-btn .power-label {
+    display: none;
+  }
 }

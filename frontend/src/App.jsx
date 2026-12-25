@@ -12,6 +12,7 @@ import {
 } from './components/Dashboards.jsx';
 import { checkBackendHealth, logout } from './services/api.js';
 import './styles/power.css';
+import { setStill } from './utils/powerStill.js';
 
 const TABS = [
   { name: 'Assistant', icon: MessageCircle },
@@ -37,6 +38,7 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('taniya_power', power ? 'on' : 'off');
     document.body.classList.toggle('power-off', !power);
+    setStill(!power);
   }, [power]);
 
   // "left mein dekho" / "right m dekh" moves Taniya's eyes, then they return to centre.
@@ -94,8 +96,15 @@ export default function App() {
               </button>
             ))}
           </nav>
-          <button type="button" className="topbar-tab logout-btn" onClick={() => logout().catch(() => {})}>
-            Log out
+          <button
+            type="button"
+            className={`power-btn ${power ? '' : 'off'}`}
+            aria-pressed={power}
+            onClick={() => setPower((p) => !p)}
+            title={power ? 'Power off: stop screen and voice' : 'Power on: start Taniya'}
+          >
+            <span className="power-dot" />
+            <span className="power-label">{power ? 'Power ON' : 'Power OFF'}</span>
           </button>
         </div>
 
@@ -146,6 +155,7 @@ export default function App() {
             onToggleHandsFree={() => setHandsFreeSignal((s) => s + 1)}
             power={power}
             onTogglePower={() => setPower((p) => !p)}
+            onLogout={() => logout().catch(() => {})}
             backendStatus={backendStatus}
             dbStatus={dbStatus}
           />

@@ -170,6 +170,7 @@ export function SettingsDashboard({
   onToggleHandsFree,
   power = true,
   onTogglePower,
+  onLogout,
   backendStatus,
   dbStatus,
 }) {
@@ -191,6 +192,12 @@ export function SettingsDashboard({
             <option value="professional">Professional</option>
             <option value="funny">Funny</option>
           </select>
+        </div>
+        <div className="metric-row">
+          <span>Log out</span>
+          <button type="button" className="topbar-tab logout-btn" onClick={onLogout}>
+            Log out
+          </button>
         </div>
         <div className="metric-row">
           <span id="power-label">Taniya power (OFF = screen and voice stop)</span>
