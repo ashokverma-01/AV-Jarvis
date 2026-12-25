@@ -1512,3 +1512,166 @@ body::after {
   padding: 10px 14px;
   font-size: 0.82rem;
 }
+
+/* ===== Diagnostics card: compact status rows, live signal chart fills the rest ===== */
+.metrics-panel .metrics-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.metrics-panel .metric-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.metrics-panel .metric-row {
+  flex-direction: column;
+  gap: 4px;
+  padding: 9px 12px;
+  border-radius: 3px;
+  border: 1px solid rgba(0, 229, 255, 0.35);
+  background: linear-gradient(90deg, rgba(255, 45, 85, 0.1), rgba(6, 12, 24, 0.85) 60%);
+  box-shadow: inset 3px 0 0 var(--danger-red);
+}
+
+.metrics-panel .metric-label {
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.metrics-panel .metric-value {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-shadow: 0 0 10px currentColor;
+}
+
+.signal-chart {
+  position: relative;
+  flex: 1;
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(255, 45, 85, 0.45);
+  border-bottom: 2px solid var(--danger-red);
+  border-radius: 3px;
+  background: rgba(4, 8, 16, 0.75);
+  padding: 10px 12px 8px;
+  overflow: hidden;
+}
+
+.signal-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.live-badge {
+  background: var(--danger-red);
+  color: #ffffff;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 2px;
+  box-shadow: 0 0 10px rgba(255, 45, 85, 0.7);
+  animation: live-blink 1.6s steps(2, start) infinite;
+}
+
+@keyframes live-blink {
+  50% { opacity: 0.35; }
+}
+
+.signal-svg {
+  flex: 1;
+  width: 100%;
+  min-height: 90px;
+  margin-top: 6px;
+}
+
+.signal-grid {
+  stroke: rgba(0, 229, 255, 0.14);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.signal-line {
+  fill: none;
+  stroke: var(--neon-cyan);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 4px rgba(0, 229, 255, 0.8));
+}
+
+.signal-scroll {
+  animation: signal-move 9s linear infinite;
+}
+
+@keyframes signal-move {
+  from { transform: translateX(0); }
+  to { transform: translateX(-480px); }
+}
+
+.signal-foot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.signal-now-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--danger-red);
+  box-shadow: 0 0 8px var(--danger-red);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signal-scroll,
+  .live-badge {
+    animation: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .metrics-panel .metrics-body {
+    overflow-y: auto;
+  }
+  .signal-chart {
+    min-height: 120px;
+  }
+}
+
+/* Fit the chart inside the panel at any height: rows stay small, the chart takes what is left */
+.metrics-panel .metric-row {
+  padding: 6px 10px;
+  gap: 2px;
+}
+
+.metrics-panel .metric-value {
+  font-size: 0.74rem;
+}
+
+.metrics-panel .signal-chart {
+  min-height: 0;
+  flex: 1 1 0;
+}
+
+.metrics-panel .signal-svg {
+  min-height: 0;
+  flex: 1 1 0;
+}

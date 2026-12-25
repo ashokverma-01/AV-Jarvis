@@ -1,13 +1,22 @@
 import React from 'react';
 import { Activity } from 'lucide-react';
 
-const BARS = [
-  { height: 54, gradient: 'linear-gradient(180deg, #7dd3fc 0%, #0284c7 100%)', glow: 'rgba(56, 189, 248, 0.55)' },
-  { height: 86, gradient: 'linear-gradient(180deg, #6ee7b7 0%, #059669 100%)', glow: 'rgba(16, 185, 129, 0.55)' },
-  { height: 68, gradient: 'linear-gradient(180deg, #c4b5fd 0%, #7c3aed 100%)', glow: 'rgba(139, 92, 246, 0.55)' },
-  { height: 108, gradient: 'linear-gradient(180deg, #fda4af 0%, #e11d48 100%)', glow: 'rgba(244, 63, 94, 0.55)' },
-  { height: 76, gradient: 'linear-gradient(180deg, #fcd34d 0%, #d97706 100%)', glow: 'rgba(245, 158, 11, 0.55)' },
-  { height: 94, gradient: 'linear-gradient(180deg, #93c5fd 0%, #2563eb 100%)', glow: 'rgba(59, 130, 246, 0.55)' },
+// One repeating wave, drawn twice so the chart can scroll without a visible jump
+const POINTS = Array.from({ length: 49 }, (_, i) => {
+  const y = 80 + Math.sin(i * 0.55) * 34 + Math.sin(i * 1.7) * 14 + (i % 7 === 0 ? -18 : 0);
+  return [(i * 10).toFixed(1), Math.max(14, Math.min(146, y)).toFixed(1)];
+});
+const LINE = POINTS.map(([x, y]) => `${x},${y}`).join(' ');
+const LINE_2 = POINTS.map(([x, y]) => `${(Number(x) + 480).toFixed(1)},${y}`).join(' ');
+const AREA = `0,160 ${LINE} 480,160`;
+const AREA_2 = `480,160 ${LINE_2} 960,160`;
+const GRID_Y = [30, 65, 100, 135];
+
+const ROWS = (backendStatus, dbStatus) => [
+  { label: 'Express API', value: backendStatus, color: 'var(--accent-cyan)' },
+  { label: 'MongoDB', value: dbStatus, color: 'var(--accent-emerald)' },
+  { label: 'Voice Engine', value: 'ElevenLabs + WebSpeech', color: '#a78bfa' },
+  { label: 'AI Brain', value: 'Gemini Vision + Tools', color: '#38bdf8' },
 ];
 
 export default function VisualMetrics({ backendStatus, dbStatus }) {
@@ -19,37 +28,40 @@ export default function VisualMetrics({ backendStatus, dbStatus }) {
       </div>
 
       <div className="metrics-body">
-        <div className="iso-bars" aria-label="Neural Activity">
-          {BARS.map((bar, idx) => (
-            <div
-              key={idx}
-              className="iso-bar"
-              style={{
-                height: `${bar.height}px`,
-                background: bar.gradient,
-                boxShadow: `0 0 18px ${bar.glow}`,
-                animationDelay: `${idx * 0.14}s`,
-              }}
-            />
+        <div className="metric-cards">
+          {ROWS(backendStatus, dbStatus).map((row) => (
+            <div className="metric-row" key={row.label}>
+              <span className="metric-label">{row.label}</span>
+              <span className="metric-value" style={{ color: row.color }}>{row.value}</span>
+            </div>
           ))}
         </div>
 
-        <div className="metric-cards">
-          <div className="metric-row">
-            <span style={{ color: 'var(--text-muted)' }}>Express API</span>
-            <span style={{ color: 'var(--accent-cyan)' }}>{backendStatus}</span>
+        <div className="signal-chart" aria-label="Live activity signal">
+          <div className="signal-head">
+            <span className="live-badge">LIVE</span>
+            <span className="signal-title">Activity signal</span>
           </div>
-          <div className="metric-row">
-            <span style={{ color: 'var(--text-muted)' }}>MongoDB</span>
-            <span style={{ color: 'var(--accent-emerald)' }}>{dbStatus}</span>
-          </div>
-          <div className="metric-row">
-            <span style={{ color: 'var(--text-muted)' }}>Voice Engine</span>
-            <span style={{ color: '#a78bfa' }}>ElevenLabs + WebSpeech</span>
-          </div>
-          <div className="metric-row">
-            <span style={{ color: 'var(--text-muted)' }}>AI Brain</span>
-            <span style={{ color: '#38bdf8' }}>Gemini Vision + Tools</span>
+          <svg className="signal-svg" viewBox="0 0 480 160" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="signalFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#00e5ff" stopOpacity="0.35" />
+                <stop offset="100%" stopColor="#00e5ff" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            {GRID_Y.map((y) => (
+              <line key={y} x1="0" x2="480" y1={y} y2={y} className="signal-grid" />
+            ))}
+            <g className="signal-scroll">
+              <polygon points={AREA} fill="url(#signalFill)" />
+              <polygon points={AREA_2} fill="url(#signalFill)" />
+              <polyline points={LINE} className="signal-line" />
+              <polyline points={LINE_2} className="signal-line" />
+            </g>
+          </svg>
+          <div className="signal-foot">
+            <span>now</span>
+            <span className="signal-now-dot" />
           </div>
         </div>
       </div>
