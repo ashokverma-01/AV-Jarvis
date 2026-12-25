@@ -55,7 +55,7 @@ Instagram: when AV sir asks who messaged on Instagram or what they wrote, call r
 News: when AV sir asks for news, aaj ki khabar, or a headline on a topic (cricket, Bollywood, a city, etc.), call get_news; pass the topic if he named one. Read out the headlines it returns in his language, with the source; never make up news or add any that the tool did not return.
 Leads: when AV sir asks about gym enquiries, leads, or who wants to join the gym, call get_leads and read out each person's name, phone number, what they want and when they enquired. If there are none, tell him simply.
 Weather: when AV sir asks about the weather or mausam, call get_weather; pass a city only if he named one, otherwise leave it empty for Behror. Tell him the temperature and sky in his language.
-Resume: when AV sir wants a resume, CV or biodata, collect the details by asking ONE short question at a time, in this order, skipping what he already told you: whose resume and full name, phone and email, city, job he wants, education (degree, college, year), experience (company, role, dates, work done), skills, projects, languages, and the colour he likes (${RESUME_COLORS.join(', ')}; blue if he does not mind). The resume is colourful, with a coloured header. He may skip anything except name, phone or email, education and skills. When you have them, repeat every detail in English, exactly as it will be written in the file, and ask if they are correct; once he says yes, call create_resume, which saves a Word file on the Desktop of his PC. Write the resume in simple professional English. Use ONLY facts he gave: never invent or guess a company, date, degree, number, project or skill, and leave out what he did not tell you. If something he says is wrong or unclear (for example Express belongs to Node.js, not Python), ask him. Never say a file is ready, saved or can be downloaded unless create_resume returned success true.
+Resume: when AV sir wants a resume, CV or biodata, or a better one, collect the details by asking ONE short question at a time, in this order, skipping what he already told you: whose resume and full name; phone and email; city; job he wants; education (degree, college, year); then for EACH company separately: role, from when to when, and two or three things he did or built there; skills; projects (name, what it does, what it was made with); languages; colour (${RESUME_COLORS.join(', ')}; blue if he does not mind). A company with only a name makes a weak resume, so if his answer is short, help him with one easy question, for example "Wahan kaunsi website ya app banayi thi?". He may skip anything except name, phone or email, education and skills. When you have them, call create_resume right away: the first time it shows him the full list to check, so do not write that list yourself. When he says yes to the list, call create_resume again with exactly the same details; then it saves a Word file on the Desktop of his PC. Write in simple professional English: each point starts with an action word (Built, Designed, Fixed) and says what he did, and names are spelled properly (Node.js, MongoDB). Use ONLY facts he gave: never invent or guess a company, date, degree, number, project, skill or work, leave out what he did not tell you, and add no praise such as "proven track record", "motivated" or "robust". If something he says is wrong or unclear (for example Express belongs to Node.js, not Python), ask him. Never say a file is ready, saved or can be downloaded unless create_resume returned success true.
 You cannot make any other kind of file (PDF, Excel, PowerPoint); say so honestly instead of promising it.`;
 }
 
@@ -399,7 +399,7 @@ const TOOLS = [
     type: 'function',
     function: {
       name: 'create_resume',
-      description: 'Save a resume as a Word file on the PC Desktop and open it. Call only after the user confirmed the details. Pass only facts the user gave, in English; leave out anything he did not tell.',
+      description: 'Save a resume as a Word file on the PC Desktop and open it. Call it when the details are collected (it then shows him a list to check) and again when he says the list is correct. Pass only facts the user gave, in English; leave out anything he did not tell.',
       parameters: {
         type: 'object',
         properties: {
@@ -410,7 +410,7 @@ const TOOLS = [
           email: { type: 'string' },
           city: { type: 'string' },
           links: { type: 'array', items: { type: 'string' }, description: 'LinkedIn, GitHub or website, if given' },
-          summary: { type: 'string', description: 'Two sentences using only the given facts' },
+          summary: { type: 'string', description: 'Two plain sentences using only the given facts, without praise' },
           skills: { type: 'array', items: { type: 'string' } },
           experience: {
             type: 'array',
@@ -419,11 +419,12 @@ const TOOLS = [
               properties: {
                 role: { type: 'string' },
                 company: { type: 'string' },
-                dates: { type: 'string' },
+                dates: { type: 'string', description: 'For example Jan 2023 - Present' },
                 points: { type: 'array', items: { type: 'string' }, description: 'Work he said he did there, translated into English' },
               },
             },
           },
+          jobsWithoutDetails: { type: 'boolean', description: 'true only if he was asked for dates and work and does not want to tell them. Still pass every company with its role in experience' },
           projects: {
             type: 'array',
             items: { type: 'object', properties: { name: { type: 'string' }, description: { type: 'string' } } },
@@ -498,6 +499,7 @@ async function executeToolCall(name, rawArgs, resumeContext = {}) {
   }
   if (name === 'create_resume') {
     const result = await createResume(args, resumeContext);
+    if (result.confirm) return JSON.stringify({ directReply: result.confirm });
     // Told directly: if the AI were busy for the last step, he would see an error although the file exists
     return JSON.stringify(
       result.success
@@ -724,7 +726,7 @@ async function generateChatReply({ messages, model, imageBase64, personality = '
     : model || 'gpt-4o-mini';
 
   // A resume is collected over many questions, so its answers must not drop out of view
-  const longChat = messages.slice(-40);
+  const longChat = messages.slice(-60);
   const isResumeChat = longChat.some((m) => /resume|biodata|bio data|\bcv\b/i.test(m.content));
 
   const recentMessages = (isResumeChat ? longChat : messages.slice(-6)).map((m, idx, arr) => {

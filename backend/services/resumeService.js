@@ -2,6 +2,7 @@ const { execFile, spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const AuditLog = require('../models/AuditLog');
+const { COLORS, buildDocument, text, list, texts } = require('./resumeDesign');
 
 const DESKTOP_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\User Shell Folders';
 
@@ -16,22 +17,6 @@ function getDesktopFolder() {
     });
   });
 }
-
-// Dark enough for white text on the band, with a light tint for the skill labels
-const COLORS = {
-  blue: ['1F4E79', 'DCE9F5'],
-  green: ['1E6B45', 'DDF1E6'],
-  red: ['9B2226', 'F8E0E0'],
-  purple: ['5B2A86', 'EBE0F5'],
-  orange: ['A84300', 'FCE7D8'],
-  teal: ['0B6066', 'DAF0F1'],
-  pink: ['A61E5C', 'FADFEA'],
-  black: ['262626', 'E8E8E8'],
-};
-
-const text = (value) => (typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '');
-const list = (value) => (Array.isArray(value) ? value : []);
-const texts = (value) => list(value).map(text).filter(Boolean);
 
 // The AI can make up a degree or a job. So a file is only made when the reply AV just answered showed him these facts
 function findUnconfirmed(details, shownText) {
@@ -70,114 +55,52 @@ function findNeverTold(details, toldText) {
   return [...new Set(missing)];
 }
 
-function buildDocument(details) {
-  const {
-    Document, Paragraph, TextRun, HeadingLevel, AlignmentType, BorderStyle, TabStopType,
-    Table, TableRow, TableCell, WidthType, ShadingType,
-  } = require('docx');
-  const [main, tint] = COLORS[text(details.color).toLowerCase()] || COLORS.blue;
-  const WIDTH = 9866;
-  const line = (value, options = {}) => new Paragraph({ spacing: { after: 60 }, ...options, children: [new TextRun(value)] });
-  const bullet = (value) => line(value, { bullet: { level: 0 } });
-  const heading = (value) =>
-    new Paragraph({
-      heading: HeadingLevel.HEADING_1,
-      keepNext: true,
-      border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: main, space: 2 } },
-      children: [new TextRun(value)],
-    });
-  // Bold on the left, dates at the right edge
-  const entry = (left, right) =>
-    new Paragraph({
-      spacing: { before: 80, after: 40 },
-      keepNext: true,
-      tabStops: [{ type: TabStopType.RIGHT, position: WIDTH }],
-      children: [new TextRun({ text: left, bold: true }), ...(right ? [new TextRun(`\t${right}`)] : [])],
-    });
+const hasYear = (job) => /\d{4}/.test(text(job.dates)) && text(job.dates).length <= 40;
+
+// Empty praise that AV never said, such as "proven track record", makes a resume look fake
+const PRAISE_WORDS = /\b(highly )?(motivated|dedicated|passionate|results?[- ](driven|oriented)|dynamic|hard[- ]?working|exceptional|excellent|robust|seasoned|skilful|enthusiastic)(,| and)? /gi;
+const PRAISE_CLAIMS = /proven|track record|cutting[- ]edge|strong technical/i;
+function removePraise(summary, toldText) {
+  const told = toldText.toLowerCase();
+  return text(summary)
+    .split(/(?<=[.!?])\s+/)
+    .filter((sentence) => !PRAISE_CLAIMS.test(sentence))
+    .map((sentence) => sentence.replace(PRAISE_WORDS, (word) => (told.includes(word.trim().toLowerCase()) ? word : '')))
+    .map((sentence) => sentence.charAt(0).toUpperCase() + sentence.slice(1))
+    .join(' ')
+    .trim();
+}
+
+// Written here and not by the AI, so that AV checks exactly what goes into the file
+function buildCheckList(details) {
+  const row = (label, value) => (value ? [`${label}: ${value}`] : []);
   const join = (...parts) => parts.map(text).filter(Boolean).join(', ');
-  const section = (title, content) => (content.length ? [heading(title), ...content] : []);
-
-  const contact = [details.phone, details.email, details.city, ...texts(details.links)].map(text).filter(Boolean);
-  const centered = { alignment: AlignmentType.CENTER, spacing: { after: 60 } };
-  const white = (value, size) => new Paragraph({ ...centered, children: [new TextRun({ text: value, color: 'FFFFFF', size })] });
-  const none = { style: BorderStyle.NONE, size: 0, color: 'auto' };
-  const band = new Table({
-    width: { size: WIDTH, type: WidthType.DXA },
-    columnWidths: [WIDTH],
-    borders: { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: none },
-    rows: [
-      new TableRow({
-        children: [
-          new TableCell({
-            width: { size: WIDTH, type: WidthType.DXA },
-            shading: { type: ShadingType.CLEAR, color: 'auto', fill: main },
-            margins: { top: 200, bottom: 160, left: 200, right: 200 },
-            children: [
-              new Paragraph({ ...centered, heading: HeadingLevel.TITLE, children: [new TextRun(text(details.name))] }),
-              ...(text(details.jobTitle) ? [white(text(details.jobTitle), 26)] : []),
-              white(contact.join('  |  '), 20),
-            ],
-          }),
-        ],
-      }),
-    ],
-  });
-  const skillLabels = new Paragraph({
-    spacing: { after: 60, line: 340 },
-    children: texts(details.skills).flatMap((skill, index) => [
-      ...(index ? [new TextRun('  ')] : []),
-      new TextRun({ text: `\u00A0${skill.replace(/ /g, '\u00A0')}\u00A0`, color: main, bold: true, shading: { type: ShadingType.CLEAR, color: 'auto', fill: tint } }),
-    ]),
-  });
-  const children = [
-    band,
-    ...section('Summary', text(details.summary) ? [line(text(details.summary))] : []),
-    ...section('Skills', texts(details.skills).length ? [skillLabels] : []),
-    ...section(
-      'Experience',
-      list(details.experience).flatMap((job) => {
-        const title = join(job?.role, job?.company);
-        return title ? [entry(title, text(job.dates)), ...texts(job.points).map(bullet)] : [];
-      })
-    ),
-    ...section(
-      'Projects',
-      list(details.projects).flatMap((project) =>
-        text(project?.name)
-          ? [entry(text(project.name)), ...(text(project.description) ? [line(text(project.description))] : [])]
-          : []
-      )
-    ),
-    ...section(
-      'Education',
-      list(details.education).flatMap((study) => {
-        const title = join(study?.degree, study?.institute);
-        return title
-          ? [entry(title, text(study.year)), ...(text(study.result) ? [line(text(study.result))] : [])]
-          : [];
-      })
-    ),
-    ...section('Languages', texts(details.languages).length ? [line(texts(details.languages).join(', '))] : []),
-  ];
-
-  const headingFont = { font: 'Calibri', color: main, bold: true };
-  return new Document({
-    creator: text(details.name),
-    title: `${text(details.name)} - Resume`,
-    styles: {
-      default: {
-        document: { run: { font: 'Calibri', size: 22 } },
-        title: { run: { ...headingFont, color: 'FFFFFF', size: 44 }, paragraph: { spacing: { after: 40 } } },
-        heading1: { run: { ...headingFont, size: 26 }, paragraph: { spacing: { before: 220, after: 80 } } },
-      },
-    },
-    sections: [
-      {
-        properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1020, bottom: 1020, left: 1020, right: 1020 } } },
-        children,
-      },
-    ],
-  });
+  const jobs = details.experience.flatMap((job) => [
+    `- ${join(job.role, job.company, job.dates)}`,
+    ...texts(job.points).map((point) => `   ${point}`),
+  ]);
+  const projects = list(details.projects)
+    .filter((project) => text(project?.name))
+    .map((project) => `- ${[project.name, project.description].map(text).filter(Boolean).join(': ')}`);
+  return [
+    'AV sir, resume me yeh sab jayega. Ek baar dhyan se dekh lijiye:',
+    '',
+    ...row('Name', text(details.name)),
+    ...row('Job title', text(details.jobTitle)),
+    ...row('Phone', text(details.phone)),
+    ...row('Email', text(details.email)),
+    ...row('City', text(details.city)),
+    ...row('Links', texts(details.links).join(', ')),
+    ...row('Profile', details.summary),
+    ...(jobs.length ? ['Experience:', ...jobs] : ['Experience: kuch nahi likha']),
+    ...(projects.length ? ['Projects:', ...projects] : []),
+    ...list(details.education).flatMap((study) => row('Education', join(study?.degree, study?.institute, study?.year, study?.result))),
+    ...row('Skills', texts(details.skills).join(', ')),
+    ...row('Languages', texts(details.languages).join(', ')),
+    ...row('Colour', text(details.color) || 'blue'),
+    '',
+    'Sab sahi hai to haan boliye, main file bana dungi. Kuch badalna ho to bataiye.',
+  ].join('\n');
 }
 
 function openInWord(file) {
@@ -199,6 +122,32 @@ async function createResume(details = {}, { shownText = '', toldText = '', folde
     return { success: false, message: `No file was made. Ask the user for: ${missing.join(', ')}.`, missing };
   }
 
+  const jobs = list(details.experience)
+    .filter((job) => text(job?.role) || text(job?.company))
+    .map((job) => ({
+      ...job,
+      dates: text(job.dates).replace(/^(\d{4})\s*-\s*\1$/, '$1'),
+      points: texts(job.points).filter((point) => !/^(worked|working|served) as\b/i.test(point)), // says nothing new
+    }));
+  if (!jobs.length && /^Experience:$/m.test(shownText)) {
+    return {
+      success: false,
+      message: 'No file was made: the companies are missing. Call create_resume with the name and role of each company he told you, exactly as in the list he just confirmed.',
+    };
+  }
+  const thinJobs = jobs
+    .filter((job) => !hasYear(job) || !texts(job.points).length)
+    .map((job) => text(job.company) || text(job.role));
+  // The AI may skip this question by itself; he can only have refused if Taniya's last reply was about that company
+  const wasAsked = thinJobs.some((name) => shownText.toLowerCase().includes(name.toLowerCase()));
+  if (thinJobs.length && !(details.jobsWithoutDetails === true && wasAsked)) {
+    return {
+      success: false,
+      message:
+        'No file was made: a job with only a name looks empty. For the first of these ask from when to when he worked there and two or three things he did or built there. Only if he says he does not want to tell, set jobsWithoutDetails to true.',
+      thinJobs,
+    };
+  }
   const neverTold = findNeverTold(details, toldText);
   if (neverTold.length) {
     return {
@@ -208,19 +157,18 @@ async function createResume(details = {}, { shownText = '', toldText = '', folde
       neverTold,
     };
   }
-  const unconfirmed = findUnconfirmed(details, shownText);
-  if (unconfirmed.length) {
-    return {
-      success: false,
-      message:
-        'No file was made: the user has not confirmed these yet. If he never told you one of them, do not use it, ask him for it. Otherwise list all the details, written exactly as you will pass them, and ask if they are correct.',
-      unconfirmed,
-    };
-  }
+  const checked = {
+    ...details,
+    summary:
+      removePraise(details.summary, toldText) ||
+      `${text(details.jobTitle) || 'Professional'}${text(details.city) ? ` based in ${text(details.city)}` : ''} with skills in ${texts(details.skills).slice(0, 8).join(', ')}.`,
+    experience: jobs.map((job) => ({ ...job, dates: hasYear(job) ? job.dates : '' })),
+  };
+  if (findUnconfirmed(checked, shownText).length) return { success: false, confirm: buildCheckList(checked) };
 
   try {
     const { Packer } = require('docx');
-    const content = await Packer.toBuffer(buildDocument(details));
+    const content = await Packer.toBuffer(buildDocument(checked));
     const target = folder || (await getDesktopFolder());
     const base = `${text(details.name).replace(/[<>:"/\\|?*.\x00-\x1f]/g, '').slice(0, 60).trim() || 'My'} Resume`;
     for (let copy = 1; copy <= 50; copy += 1) {
