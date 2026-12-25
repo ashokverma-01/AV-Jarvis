@@ -38,7 +38,8 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: min(78%, 330px);
+  /* follow the photo size on desktop too, so the rings never run past a short card */
+  width: calc(clamp(190px, 34vh, 300px) * 1.1);
   aspect-ratio: 1 / 1;
   height: auto;
   pointer-events: none;
