@@ -1245,3 +1245,185 @@ body {
   line-height: 1.55;
   color: var(--text-muted);
 }
+
+/* ===== Bold "danger" theme: sharper, louder, same layout on desktop and mobile ===== */
+:root {
+  --danger-red: #ff2d55;
+  --danger-amber: #ffb020;
+  --neon-cyan: #00e5ff;
+}
+
+body {
+  background:
+    radial-gradient(circle at 15% 10%, rgba(255, 45, 85, 0.16) 0%, transparent 38%),
+    radial-gradient(circle at 85% 90%, rgba(0, 229, 255, 0.16) 0%, transparent 42%),
+    linear-gradient(180deg, #05070d 0%, #02040a 100%);
+  background-color: #02040a;
+}
+
+/* Moving scanlines over the whole screen, never blocking clicks */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 999;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.025) 0px,
+    rgba(255, 255, 255, 0.025) 1px,
+    transparent 2px,
+    transparent 4px
+  );
+  mix-blend-mode: screen;
+}
+
+.brand-title {
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  background: linear-gradient(90deg, var(--neon-cyan), #ffffff 45%, var(--danger-red));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 0 18px rgba(0, 229, 255, 0.35);
+  animation: brand-flicker 6s infinite;
+}
+
+@keyframes brand-flicker {
+  0%, 92%, 100% { opacity: 1; }
+  93% { opacity: 0.55; }
+  94% { opacity: 1; }
+  96% { opacity: 0.7; }
+}
+
+.brand-dot {
+  background: var(--danger-red);
+  box-shadow: 0 0 12px var(--danger-red), 0 0 24px var(--danger-red);
+  animation: dot-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes dot-pulse {
+  50% { transform: scale(1.35); opacity: 0.6; }
+}
+
+/* Panels: hard edges with glowing neon frame */
+.hud-topbar,
+.hud-panel,
+.dashboard-panel,
+.chat-input-bar {
+  border: 1px solid rgba(0, 229, 255, 0.45);
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(255, 45, 85, 0.12), 0 0 26px rgba(0, 229, 255, 0.12), inset 0 0 30px rgba(0, 229, 255, 0.04);
+}
+
+.hud-panel,
+.dashboard-panel {
+  position: relative;
+}
+
+/* Corner brackets on every panel, like a targeting HUD */
+.hud-panel::before,
+.dashboard-panel::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--danger-red), var(--danger-red)) top left / 18px 2px no-repeat,
+    linear-gradient(var(--danger-red), var(--danger-red)) top left / 2px 18px no-repeat,
+    linear-gradient(var(--danger-red), var(--danger-red)) bottom right / 18px 2px no-repeat,
+    linear-gradient(var(--danger-red), var(--danger-red)) bottom right / 2px 18px no-repeat;
+}
+
+/* Tabs: strong filled state for the active one */
+.topbar-tab {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 800;
+  border-radius: 3px;
+}
+
+.topbar-tab.active {
+  background: linear-gradient(135deg, var(--neon-cyan), #0097b2);
+  color: #02060c;
+  border-color: var(--neon-cyan);
+  box-shadow: 0 0 18px rgba(0, 229, 255, 0.6);
+}
+
+.topbar-tab:hover {
+  box-shadow: 0 0 14px rgba(255, 45, 85, 0.55);
+  color: #ffffff;
+}
+
+.logout-btn {
+  border-color: rgba(255, 45, 85, 0.7);
+  color: #ff7a93;
+}
+
+.logout-btn:hover {
+  background: rgba(255, 45, 85, 0.18);
+  color: #ffffff;
+}
+
+/* Chat bubbles: bolder edges */
+.chat-bubble {
+  border-radius: 2px;
+  border-left: 3px solid var(--neon-cyan);
+  box-shadow: 0 0 14px rgba(0, 229, 255, 0.12);
+}
+
+/* Send and mic: hot red accent */
+.chat-input-bar .icon-btn,
+.chat-input-bar button[type='submit'] {
+  border: 1px solid rgba(255, 45, 85, 0.6);
+  box-shadow: 0 0 12px rgba(255, 45, 85, 0.35);
+}
+
+.chat-input-bar .icon-btn:hover,
+.chat-input-bar button[type='submit']:hover {
+  background: rgba(255, 45, 85, 0.2);
+  box-shadow: 0 0 22px rgba(255, 45, 85, 0.7);
+}
+
+/* Status pills: blink when something is wrong */
+.status-indicator.offline {
+  background: var(--danger-red);
+  box-shadow: 0 0 10px var(--danger-red);
+  animation: dot-pulse 1s ease-in-out infinite;
+}
+
+/* Small screens: keep the same look, just a little tighter */
+@media (max-width: 768px) {
+  .brand-title {
+    letter-spacing: 0.1em;
+    font-size: 15px;
+  }
+  .hud-panel,
+  .dashboard-panel {
+    box-shadow: 0 0 18px rgba(0, 229, 255, 0.14);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-title,
+  .brand-dot,
+  .status-indicator.offline {
+    animation: none;
+  }
+}
+
+/* Bottom menu on phones: uppercase labels were cut off ("SETTING"), so they get smaller and tighter */
+@media (max-width: 768px) {
+  .topbar-tab {
+    letter-spacing: 0.02em;
+    font-size: 10px;
+    text-transform: none;
+    min-width: 0;
+  }
+  .topbar-tab span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+  }
+}
