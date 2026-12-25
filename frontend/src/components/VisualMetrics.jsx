@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { Activity } from 'lucide-react';
 
 // One repeating wave, drawn twice so the chart can scroll without a visible jump
@@ -20,6 +20,23 @@ const ROWS = (backendStatus, dbStatus) => [
 ];
 
 export default function VisualMetrics({ backendStatus, dbStatus }) {
+  const chartRef = useRef(null);
+  const [pointer, setPointer] = useState(null); // { x, y } in percent of the chart box
+
+  const handleMove = (event) => {
+    const box = chartRef.current?.getBoundingClientRect();
+    if (!box) return;
+    const x = ((event.clientX - box.left) / box.width) * 100;
+    const y = ((event.clientY - box.top) / box.height) * 100;
+    setPointer({
+      x: Math.max(0, Math.min(100, x)),
+      y: Math.max(0, Math.min(100, y)),
+    });
+  };
+
+  // Readout: 0 at the bottom of the chart, 100 at the top
+  const level = pointer ? Math.round(100 - pointer.y) : null;
+
   return (
     <section className="hud-panel metrics-panel">
       <div className="panel-header">
@@ -37,10 +54,19 @@ export default function VisualMetrics({ backendStatus, dbStatus }) {
           ))}
         </div>
 
-        <div className="signal-chart" aria-label="Live activity signal">
+        <div
+          ref={chartRef}
+          className={`signal-chart ${pointer ? 'is-hover' : ''}`}
+          aria-label="Live activity signal"
+          onMouseMove={handleMove}
+          onMouseLeave={() => setPointer(null)}
+          onTouchMove={(event) => handleMove(event.touches[0])}
+          onTouchEnd={() => setPointer(null)}
+        >
           <div className="signal-head">
             <span className="live-badge">LIVE</span>
             <span className="signal-title">Activity signal</span>
+            {pointer && <span className="signal-readout">{level}%</span>}
           </div>
           <svg className="signal-svg" viewBox="0 0 480 160" preserveAspectRatio="none" aria-hidden="true">
             <defs>
@@ -59,8 +85,15 @@ export default function VisualMetrics({ backendStatus, dbStatus }) {
               <polyline points={LINE_2} className="signal-line" />
             </g>
           </svg>
+          {pointer && (
+            <>
+              <div className="signal-cross-x" style={{ left: `${pointer.x}%` }} />
+              <div className="signal-cross-y" style={{ top: `${pointer.y}%` }} />
+              <div className="signal-cross-dot" style={{ left: `${pointer.x}%`, top: `${pointer.y}%` }} />
+            </>
+          )}
           <div className="signal-foot">
-            <span>now</span>
+            <span>{pointer ? 'cursor' : 'now'}</span>
             <span className="signal-now-dot" />
           </div>
         </div>

@@ -1683,3 +1683,56 @@ body::after {
     display: none !important;
   }
 }
+
+/* ===== Signal chart hover: crosshair, readout and faster movement ===== */
+.signal-chart {
+  cursor: crosshair;
+}
+
+.signal-chart.is-hover .signal-scroll {
+  animation-duration: 3.5s;
+}
+
+.signal-chart.is-hover .signal-line {
+  stroke-width: 2.5;
+  filter: drop-shadow(0 0 6px rgba(0, 229, 255, 1));
+}
+
+.signal-readout {
+  margin-left: auto;
+  color: var(--neon-cyan);
+  font-weight: 800;
+  text-shadow: 0 0 10px rgba(0, 229, 255, 0.8);
+}
+
+.signal-cross-x,
+.signal-cross-y {
+  position: absolute;
+  pointer-events: none;
+  background: rgba(255, 45, 85, 0.7);
+}
+
+.signal-cross-x {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  transform: translateX(-0.5px);
+}
+
+.signal-cross-y {
+  left: 0;
+  right: 0;
+  height: 1px;
+  transform: translateY(-0.5px);
+}
+
+.signal-cross-dot {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 10px var(--neon-cyan), 0 0 18px var(--neon-cyan);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
