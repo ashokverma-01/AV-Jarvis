@@ -1477,3 +1477,38 @@ body::after {
     animation: none;
   }
 }
+
+/* ===== Diagnostics card: fill the whole panel, no dead space ===== */
+.metrics-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.metrics-panel .metrics-body {
+  flex: 1;
+  align-items: stretch;
+  min-height: 0;
+}
+
+.metrics-panel .iso-bars {
+  position: relative;
+  height: 150px;
+  box-sizing: border-box;
+  padding: 18px 16px 14px;
+  gap: 14px;
+  border: 1px solid rgba(255, 45, 85, 0.35);
+  border-bottom: 2px solid var(--danger-red);
+  background:
+    linear-gradient(rgba(0, 229, 255, 0.06) 1px, transparent 1px) 0 0 / 100% 25%,
+    rgba(4, 8, 16, 0.7);
+  border-radius: 3px;
+}
+
+.metrics-panel .iso-bar {
+  width: 34px;
+}
+
+.metrics-panel .metric-row {
+  padding: 10px 14px;
+  font-size: 0.82rem;
+}
