@@ -303,4 +303,4 @@ async function cleanTemp({ recycleBin = false } = {}) {
   }
 }
 
-module.exports = { openFile, closeWindow, controlVolume, controlBrightness, cleanTemp };
+module.exports = { openFile, closeWindow, controlVolume, controlBrightness, cleanTemp, runPowerShell };

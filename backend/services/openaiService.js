@@ -15,6 +15,7 @@ const {
 } = require('./desktopService');
 const { openFile, closeWindow, controlVolume, controlBrightness, cleanTemp } = require('./pcControlService');
 const { createResume, RESUME_COLORS } = require('./resumeService');
+const pcExtra = require('./pcExtraService');
 const {
   listRecentEmails,
   sendEmail,
@@ -50,6 +51,7 @@ Current India Time (IST): ${nowIST}.
 Always speak in a natural female persona (in Hindi/Hinglish always use feminine grammar like "kar rahi hoon", "bata rahi hoon", never "kar raha hoon").
 Do not use emojis in your responses.
 Personality: ${tone}${memoryBlock}
+PC SAFETY: for sleep, shutdown, restart, delete_item, you must first ask AV sir a short yes/no question naming the action, and only after he says yes call the tool again with confirmed true. Never set confirmed true on your own. Files can only be found and changed inside Desktop, Documents or Downloads.
 IMPORTANT: Whenever the user asks to search anything, open a website/YouTube/Google, open an app, open a file or folder, close something, change volume or brightness, clean temp/junk/cache files to free space (call clean_temp; set recycleBin true only if he also asks to empty the Recycle Bin / dustbin / trash, since that permanently deletes it), send a WhatsApp message, or read/send emails, IMMEDIATELY call the appropriate tool right away—do not just say you will do it. If a tool result has success false, say honestly that it did not work and why; if it lists choices, ask which one.
 Instagram: when AV sir asks who messaged on Instagram or what they wrote, call read_instagram_messages. New messages there are answered automatically within seconds, so if he asks you to reply, tell him that and show the messages with read_instagram_messages. You cannot send Instagram messages from this chat; never say you did.
 News: when AV sir asks for news, aaj ki khabar, or a headline on a topic (cricket, Bollywood, a city, etc.), call get_news; pass the topic if he named one. Read out the headlines it returns in his language, with the source; never make up news or add any that the tool did not return.
@@ -447,6 +449,126 @@ const TOOLS = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'lock_screen',
+      description: "Lock the Windows PC screen.",
+      parameters: { type: 'object', properties: {} },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'sleep_pc',
+      description: "Put the PC to sleep. Ask AV sir first, then call again with confirmed true.",
+      parameters: { type: 'object', properties: {confirmed:{type:'boolean',description:'true ONLY when AV sir has clearly said yes to this exact action in his latest message'}} },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'power_pc',
+      description: "Shut down or restart the PC after 30 seconds. Ask AV sir first, then call again with confirmed true.",
+      parameters: { type: 'object', properties: {action:{type:'string',enum:['shutdown','restart']},confirmed:{type:'boolean',description:'true ONLY when AV sir has clearly said yes to this exact action in his latest message'}}, required: ["action"] },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'cancel_shutdown',
+      description: "Cancel a pending shutdown or restart.",
+      parameters: { type: 'object', properties: {} },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'system_status',
+      description: "Report PC health: battery, RAM, CPU load, free disk space on C:, and time since boot.",
+      parameters: { type: 'object', properties: {} },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'wifi_status',
+      description: "Report whether Wi-Fi is connected, the network name and the signal.",
+      parameters: { type: 'object', properties: {} },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'running_apps',
+      description: "List the apps that have a window open right now.",
+      parameters: { type: 'object', properties: {} },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'create_folder',
+      description: "Create a new folder inside Desktop, Documents or Downloads.",
+      parameters: { type: 'object', properties: {name:{type:'string'},where:{type:'string',enum:['Desktop','Documents','Downloads']}}, required: ["name"] },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'file_info',
+      description: "Find a file or folder by name in Desktop, Documents or Downloads and report its size and date.",
+      parameters: { type: 'object', properties: {name:{type:'string'}}, required: ["name"] },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'rename_item',
+      description: "Rename a file or folder found in Desktop, Documents or Downloads.",
+      parameters: { type: 'object', properties: {name:{type:'string',description:'current name'},newName:{type:'string'}}, required: ["name","newName"] },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'copy_file',
+      description: "Copy a file found by name into Desktop, Documents or Downloads.",
+      parameters: { type: 'object', properties: {name:{type:'string'},where:{type:'string',enum:['Desktop','Documents','Downloads']}}, required: ["name"] },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'delete_item',
+      description: "Send a file or folder to the Recycle Bin (not a permanent delete). Ask AV sir first, then call again with confirmed true.",
+      parameters: { type: 'object', properties: {name:{type:'string'},confirmed:{type:'boolean',description:'true ONLY when AV sir has clearly said yes to this exact action in his latest message'}}, required: ["name"] },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'media_control',
+      description: "Play or pause, or skip to the next or previous song or video in whatever media app is playing.",
+      parameters: { type: 'object', properties: {action:{type:'string',enum:['play_pause','next','previous']}}, required: ["action"] },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'type_text',
+      description: "Type text into the window that is in front right now (AV sir must have the right app open). Max 300 letters.",
+      parameters: { type: 'object', properties: {text:{type:'string'}}, required: ["text"] },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'open_installed_app',
+      description: "Open an app that is already installed on the PC, by its name (from the Start menu).",
+      parameters: { type: 'object', properties: {name:{type:'string'}}, required: ["name"] },
+    },
+  },
 ];
 
 async function executeToolCall(name, rawArgs, resumeContext = {}) {
@@ -494,6 +616,21 @@ async function executeToolCall(name, rawArgs, resumeContext = {}) {
   if (name === 'control_brightness') {
     return JSON.stringify(await controlBrightness(args.action, args.value));
   }
+  if (name === 'lock_screen') return JSON.stringify(await pcExtra.lockScreen());
+  if (name === 'sleep_pc') return JSON.stringify(await pcExtra.sleepPc(args.confirmed));
+  if (name === 'power_pc') return JSON.stringify(await pcExtra.powerPc(args.action, args.confirmed));
+  if (name === 'cancel_shutdown') return JSON.stringify(await pcExtra.cancelShutdown());
+  if (name === 'system_status') return JSON.stringify(await pcExtra.systemStatus());
+  if (name === 'wifi_status') return JSON.stringify(await pcExtra.wifiStatus());
+  if (name === 'running_apps') return JSON.stringify(await pcExtra.runningApps());
+  if (name === 'create_folder') return JSON.stringify(await pcExtra.createFolder(args.name, args.where));
+  if (name === 'file_info') return JSON.stringify(await pcExtra.fileInfo(args.name));
+  if (name === 'rename_item') return JSON.stringify(await pcExtra.renameItem(args.name, args.newName));
+  if (name === 'copy_file') return JSON.stringify(await pcExtra.copyFile(args.name, args.where));
+  if (name === 'delete_item') return JSON.stringify(await pcExtra.deleteItem(args.name, args.confirmed));
+  if (name === 'media_control') return JSON.stringify(await pcExtra.mediaControl(args.action));
+  if (name === 'type_text') return JSON.stringify(await pcExtra.typeText(args.text));
+  if (name === 'open_installed_app') return JSON.stringify(await pcExtra.openInstalledApp(args.name));
   if (name === 'clean_temp') {
     return JSON.stringify(await cleanTemp({ recycleBin: args.recycleBin === true }));
   }
