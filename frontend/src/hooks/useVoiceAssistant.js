@@ -21,7 +21,7 @@ export function describeVoiceError(code) {
     case 'aborted':
       return null; // we stop it ourselves, not an error
     case 'no-speech':
-      return 'Mic ko awaaz nahi mili. Mic ke paas saaf awaaz me boliye, ya Windows me sahi mic chuniye.';
+      return null; // staying quiet after tapping the mic is normal, so no chat message
     case 'audio-capture':
       return 'Mic device nahi mila. Windows Sound settings me input mic check kijiye.';
     case 'not-allowed':
