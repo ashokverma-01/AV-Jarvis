@@ -43,7 +43,13 @@ function AvatarFace({ src, isSpeaking, gaze }) {
   const eyeStyle = { transform: `translateX(${shift}px)`, transition: 'transform 0.35s ease' };
   const mouthCy = JAW_Y - 4 + open / 2;
 
+  // Head turn: the whole face (eyes, mouth, hair) rotates a little in 3D.
+  // Positive angle turns the face to the viewer's left.
+  const turn = gaze === 'left' ? 16 : gaze === 'right' ? -16 : 0;
+  const turnStyle = { transform: `perspective(700px) rotateY(${turn}deg)`, transition: 'transform 0.5s ease' };
+
   return (
+    <div className="avatar-turn" style={turnStyle}>
     <div className="avatar-face">
       <img src={src} alt="AV JARVIS Holographic Avatar" className="holo-avatar-img" draggable="false" />
       <svg className="avatar-overlay" viewBox="0 0 1024 1024" aria-hidden="true">
@@ -77,6 +83,7 @@ function AvatarFace({ src, isSpeaking, gaze }) {
           <image href={src} x="0" y="0" width="1024" height="1024" transform={`translate(0 ${isSpeaking ? open : 0})`} />
         </g>
       </svg>
+    </div>
     </div>
   );
 }
