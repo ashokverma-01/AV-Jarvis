@@ -12,8 +12,12 @@ const MODULES = [
 // Photo is 1024x1024. Coordinates below are in that space.
 const EYE_LEFT = { x: 357, y: 414, w: 150, h: 66 };
 const EYE_RIGHT = { x: 517, y: 414, w: 150, h: 66 };
-const JAW_Y = 598; // lower lip starts here; only this part moves when speaking
-const JAW_H = 130;
+// Only a thin strip around the lips moves when speaking. The chin and jaw stay still.
+const LIP_Y = 592; // top of the moving strip (just above the lower lip)
+const LIP_H = 34; // strip height, covers the lower lip only
+const LIP_X = 440; // left edge of the mouth area
+const LIP_W = 144; // width of the mouth area
+const LIP_MOVE = 0.4; // lip travels this fraction of the open amount
 // Shift in photo units (about 7px on screen). The eye boxes are wider than
 // the eye plus this shift, so no part of an eye is cut off.
 const GAZE_SHIFT = { left: -36, center: 0, right: 36 };
@@ -41,7 +45,8 @@ function AvatarFace({ src, isSpeaking, gaze }) {
 
   const shift = GAZE_SHIFT[gaze] ?? 0;
   const eyeStyle = { transform: `translateX(${shift}px)`, transition: 'transform 0.35s ease' };
-  const mouthCy = JAW_Y - 4 + open / 2;
+  const lipDrop = open * LIP_MOVE; // 0..12 units, about 2px on screen
+  const mouthCy = LIP_Y + 4 + lipDrop / 2;
 
   // Head turn: the whole face (eyes, mouth, hair) rotates a little in 3D.
   // Positive angle turns the face to the viewer's left.
@@ -60,8 +65,8 @@ function AvatarFace({ src, isSpeaking, gaze }) {
           <clipPath id="clip-eye-r">
             <rect x={EYE_RIGHT.x} y={EYE_RIGHT.y} width={EYE_RIGHT.w} height={EYE_RIGHT.h} />
           </clipPath>
-          <clipPath id="clip-jaw">
-            <rect x="380" y={JAW_Y} width="264" height={JAW_H} />
+          <clipPath id="clip-lips">
+            <rect x={LIP_X} y={LIP_Y} width={LIP_W} height={LIP_H} />
           </clipPath>
         </defs>
 
@@ -73,14 +78,14 @@ function AvatarFace({ src, isSpeaking, gaze }) {
           <image href={src} x="0" y="0" width="1024" height="1024" style={eyeStyle} />
         </g>
 
-        {/* mouth: dark gap that opens between the lips */}
+        {/* mouth: thin dark gap that opens between the lips */}
         {isSpeaking && (
-          <ellipse cx="512" cy={mouthCy} rx="54" ry={open / 2 + 3} fill="#02101c" opacity="0.9" />
+          <ellipse cx="512" cy={mouthCy} rx="40" ry={lipDrop / 2 + 2} fill="#02101c" opacity="0.9" />
         )}
 
-        {/* lower lip and chin: copy of the photo moved down while speaking */}
-        <g clipPath="url(#clip-jaw)">
-          <image href={src} x="0" y="0" width="1024" height="1024" transform={`translate(0 ${isSpeaking ? open : 0})`} />
+        {/* lower lip only: a small strip of the photo moved down while speaking */}
+        <g clipPath="url(#clip-lips)">
+          <image href={src} x="0" y="0" width="1024" height="1024" transform={`translate(0 ${isSpeaking ? lipDrop : 0})`} />
         </g>
       </svg>
     </div>
