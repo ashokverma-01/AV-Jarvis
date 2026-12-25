@@ -35,7 +35,17 @@
   box-shadow: 0 0 8px #ff2d55;
 }
 
-/* phone: sits in the top row next to the logout button and fits its height */
+.power-btn .power-short {
+  display: none;
+}
+
+/* the ON/OFF switch in Settings must never wrap its letters */
+.switch-btn {
+  white-space: nowrap;
+  min-width: 64px;
+}
+
+/* phone: short ON/OFF label, sized to sit in the top row */
 @media (max-width: 768px) {
   .topbar-nav > .power-btn {
     order: 2;
@@ -48,5 +58,10 @@
 
   .topbar-nav > .power-btn .power-label {
     display: none;
+  }
+
+  .topbar-nav > .power-btn .power-short {
+    display: inline;
+    font-weight: 700;
   }
 }

@@ -105,6 +105,7 @@ export default function App() {
           >
             <span className="power-dot" />
             <span className="power-label">{power ? 'Power ON' : 'Power OFF'}</span>
+            <span className="power-short">{power ? 'ON' : 'OFF'}</span>
           </button>
         </div>
 
