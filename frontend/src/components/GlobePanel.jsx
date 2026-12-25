@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Globe } from 'lucide-react';
 import earthImg from '../assets/globe-earth.webp';
 import '../styles/globeTelemetry.css';
@@ -26,7 +26,25 @@ const TELEMETRY_FEED = [
   },
 ];
 
+// One full sway every 14 seconds, driven by JS so it runs on every screen.
+const SWAY_MS = 14000;
+const SWAY_PX = 50;
+
 export default function GlobePanel() {
+  const earthRef = useRef(null);
+
+  useEffect(() => {
+    let frame;
+    const start = performance.now();
+    const tick = (now) => {
+      const x = SWAY_PX * Math.sin(((now - start) / SWAY_MS) * Math.PI * 2);
+      if (earthRef.current) earthRef.current.style.transform = `translateX(${x.toFixed(2)}px)`;
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
   return (
     <section className="hud-panel globe-panel gt-panel">
       <div className="panel-header">
@@ -36,7 +54,7 @@ export default function GlobePanel() {
 
       <div className="gt-globe">
         <div className="gt-earth">
-          <img src={earthImg} alt="" aria-hidden="true" draggable="false" />
+          <img ref={earthRef} src={earthImg} alt="" aria-hidden="true" draggable="false" />
         </div>
         <div className="gt-orbit" />
       </div>

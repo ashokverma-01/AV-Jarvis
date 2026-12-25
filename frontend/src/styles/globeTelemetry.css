@@ -38,7 +38,6 @@
   top: -133px;
   max-width: none;
   pointer-events: none;
-  animation: gtDrift 14s ease-in-out infinite alternate;
 }
 
 @keyframes gtDrift {
@@ -179,7 +178,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .gt-earth,
-  .gt-earth img,
   .gt-orbit,
   .gt-dot,
   .gt-live i {
