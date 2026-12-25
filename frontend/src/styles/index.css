@@ -1675,3 +1675,11 @@ body::after {
   min-height: 0;
   flex: 1 1 0;
 }
+
+/* Phone: the diagnostics card is hidden so the chat gets the whole space.
+   Placed last because the card's own display rule above would otherwise win. */
+@media (max-width: 768px) {
+  .metrics-panel {
+    display: none !important;
+  }
+}
