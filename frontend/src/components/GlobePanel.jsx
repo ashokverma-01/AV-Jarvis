@@ -38,7 +38,6 @@ function NeonGlobe() {
         })}
       </g>
       <g fill="#00e5ff" opacity="0.9">{dots}</g>
-      <circle cx="150" cy="70" r="2.6" fill="#ff2d55" />
     </svg>
   );
 }
