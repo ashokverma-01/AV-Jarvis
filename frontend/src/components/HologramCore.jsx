@@ -140,7 +140,15 @@ export default function HologramCore({ onSelectModule, isSpeaking = false, gaze 
             <path className="circuit-flow flow-3" d="M0 112 H12 V208 H132 V178" stroke="#fb7185" strokeWidth="3" strokeLinecap="round" />
             <path className="circuit-flow flow-4" d="M0 118 H16 V204 H136 V178" stroke="#60a5fa" strokeWidth="3" strokeLinecap="round" />
           </svg>
+          <div className="avatar-rings" aria-hidden="true">
+            <span className="ring ring-outer" />
+            <span className="ring ring-inner" />
+          </div>
           <AvatarFace src="/jarvis-avatar.jpg" isSpeaking={isSpeaking} gaze={gaze} />
+          <div className="avatar-caption">
+            <span>TANIYA</span>
+            <b className={isSpeaking ? 'live' : ''}>{isSpeaking ? 'SPEAKING' : 'ONLINE'}</b>
+          </div>
         </div>
       </div>
     </section>

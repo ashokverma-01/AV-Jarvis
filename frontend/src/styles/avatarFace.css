@@ -23,6 +23,89 @@
   border-radius: 16px;
 }
 
+/* desktop: a bit larger photo, scales with the screen height */
+.avatar-face {
+  width: clamp(190px, 34vh, 300px);
+  height: clamp(190px, 34vh, 300px);
+}
+
+/* neon rings behind the photo */
+.avatar-rings {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: clamp(230px, 42vh, 370px);
+  height: clamp(230px, 42vh, 370px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.avatar-rings .ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.avatar-rings .ring-outer {
+  border: 1px dashed rgba(0, 229, 255, 0.45);
+  animation: avatarSpin 22s linear infinite;
+}
+
+.avatar-rings .ring-outer::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: #00e5ff;
+  box-shadow: 0 0 10px #00e5ff;
+}
+
+.avatar-rings .ring-inner {
+  inset: 12%;
+  border: 1px solid rgba(255, 45, 85, 0.35);
+  box-shadow: 0 0 18px rgba(0, 229, 255, 0.15) inset;
+  animation: avatarSpin 14s linear infinite reverse;
+}
+
+@keyframes avatarSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* status under the photo */
+.avatar-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: #8fa3bf;
+  text-transform: uppercase;
+  z-index: 1;
+}
+
+.avatar-caption span {
+  color: #00e5ff;
+}
+
+.avatar-caption b {
+  font-weight: 700;
+  color: #6b7f9c;
+}
+
+.avatar-caption b.live {
+  color: #ff2d55;
+  text-shadow: 0 0 8px rgba(255, 45, 85, 0.6);
+}
+
 /* phone: same size rule as the photo */
 @media (max-width: 768px) {
   .avatar-face {
