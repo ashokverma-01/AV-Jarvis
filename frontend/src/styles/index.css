@@ -1427,3 +1427,53 @@ body::after {
     max-width: 100%;
   }
 }
+
+/* ===== Diagnostics card: louder bars and hard-edged status rows ===== */
+.metrics-panel .panel-header {
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-weight: 800;
+}
+
+.metrics-panel .iso-bars {
+  align-items: flex-end;
+  gap: 10px;
+  border-bottom: 2px solid rgba(255, 45, 85, 0.7);
+  box-shadow: 0 2px 14px rgba(255, 45, 85, 0.35);
+  margin: 0 12px;
+}
+
+.metrics-panel .iso-bar {
+  width: 26px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.metric-row {
+  position: relative;
+  border-radius: 3px;
+  border: 1px solid rgba(0, 229, 255, 0.4);
+  background: linear-gradient(90deg, rgba(255, 45, 85, 0.1), rgba(6, 12, 24, 0.85) 45%);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+  font-size: 0.74rem;
+  box-shadow: inset 3px 0 0 var(--danger-red);
+}
+
+.metric-row > div:last-child,
+.metric-row > span:last-child {
+  color: var(--neon-cyan);
+  text-shadow: 0 0 10px rgba(0, 229, 255, 0.6);
+}
+
+.metric-row:hover {
+  border-color: var(--danger-red);
+  box-shadow: inset 3px 0 0 var(--danger-red), 0 0 16px rgba(255, 45, 85, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .metrics-panel .iso-bar {
+    animation: none;
+  }
+}
