@@ -111,11 +111,17 @@
   text-shadow: 0 0 8px rgba(255, 45, 85, 0.6);
 }
 
-/* phone: same size rule as the photo */
+/* phone: same size rule as the photo; rings scale with the photo so they stay inside the small card */
 @media (max-width: 768px) {
   .avatar-face {
     width: calc(var(--core-height) * 0.61);
     height: calc(var(--core-height) * 0.61);
+  }
+
+  .avatar-rings {
+    width: calc(var(--core-height) * 0.61 * 1.2);
+    height: calc(var(--core-height) * 0.61 * 1.2);
+    aspect-ratio: auto;
   }
 }
 
