@@ -8,6 +8,13 @@ const SILENT_CLIP =
 
 const isAndroid = /android/i.test(navigator.userAgent);
 
+// Only the first few sentences are read out; the full reply stays in the chat
+function limitSpeech(text, maxSentences = 3) {
+  const parts = text.match(/[^.!?।]+[.!?।]+/g);
+  if (!parts || parts.length <= maxSentences) return text;
+  return parts.slice(0, maxSentences).join(' ').trim();
+}
+
 // Plain Hinglish text for each speech recognition error, shown in the chat
 export function describeVoiceError(code) {
   switch (code) {
@@ -189,7 +196,7 @@ export function useVoiceAssistant({ onFinalTranscript, onVoiceError, lang = 'en-
       const res = await fetch('/api/tts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: cleanText }),
+        body: JSON.stringify({ text: limitSpeech(cleanText) }),
       });
 
       if (res.ok) {
@@ -224,7 +231,7 @@ export function useVoiceAssistant({ onFinalTranscript, onVoiceError, lang = 'en-
       finishReply();
       return;
     }
-    const utterance = new SpeechSynthesisUtterance(cleanText);
+    const utterance = new SpeechSynthesisUtterance(limitSpeech(cleanText));
     const voices = window.speechSynthesis.getVoices();
     const femaleVoice =
       voices.find((v) => /lekha|veena|raveena|heera|neerja|swara/i.test(v.name)) ||
