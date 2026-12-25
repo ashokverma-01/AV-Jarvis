@@ -1736,3 +1736,61 @@ body::after {
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
+
+/* ===== Real activity chart (counts from the database) ===== */
+.signal-chart.is-real {
+  cursor: default;
+}
+
+.signal-chart.is-real .signal-readout {
+  margin-left: auto;
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  color: var(--neon-cyan);
+  font-weight: 700;
+  text-transform: none;
+}
+
+.signal-tip {
+  position: absolute;
+  top: 34px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 9px;
+  background: rgba(4, 8, 16, 0.95);
+  border: 1px solid var(--danger-red);
+  border-radius: 3px;
+  font-size: 0.66rem;
+  color: var(--text-primary);
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 2;
+  box-shadow: 0 0 12px rgba(255, 45, 85, 0.5);
+}
+
+.signal-tip strong {
+  color: var(--neon-cyan);
+}
+
+.signal-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.signal-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+}
+
+.legend-chat {
+  background: #00e5ff;
+}
+
+.legend-act {
+  background: #ff2d55;
+  margin-left: 6px;
+}

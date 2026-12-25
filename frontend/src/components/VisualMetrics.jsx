@@ -1,16 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Activity } from 'lucide-react';
-
-// One repeating wave, drawn twice so the chart can scroll without a visible jump
-const POINTS = Array.from({ length: 49 }, (_, i) => {
-  const y = 80 + Math.sin(i * 0.55) * 34 + Math.sin(i * 1.7) * 14 + (i % 7 === 0 ? -18 : 0);
-  return [(i * 10).toFixed(1), Math.max(14, Math.min(146, y)).toFixed(1)];
-});
-const LINE = POINTS.map(([x, y]) => `${x},${y}`).join(' ');
-const LINE_2 = POINTS.map(([x, y]) => `${(Number(x) + 480).toFixed(1)},${y}`).join(' ');
-const AREA = `0,160 ${LINE} 480,160`;
-const AREA_2 = `480,160 ${LINE_2} 960,160`;
-const GRID_Y = [30, 65, 100, 135];
+import { getActivity } from '../services/api.js';
 
 const ROWS = (backendStatus, dbStatus) => [
   { label: 'Express API', value: backendStatus, color: 'var(--accent-cyan)' },
@@ -19,23 +9,61 @@ const ROWS = (backendStatus, dbStatus) => [
   { label: 'AI Brain', value: 'Gemini Vision + Tools', color: '#38bdf8' },
 ];
 
+const W = 480;
+const H = 160;
+const REFRESH_MS = 60000;
+
+function hourLabel(iso) {
+  return new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+}
+
 export default function VisualMetrics({ backendStatus, dbStatus }) {
   const chartRef = useRef(null);
-  const [pointer, setPointer] = useState(null); // { x, y } in percent of the chart box
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(false);
+  const [hover, setHover] = useState(null); // index of the hovered hour
+
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      getActivity()
+        .then((res) => alive && (setData(res), setError(false)))
+        .catch(() => alive && setError(true));
+    load();
+    const timer = setInterval(load, REFRESH_MS);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, []);
+
+  const buckets = data?.buckets || [];
+  const maxChats = Math.max(1, ...buckets.map((b) => b.chats));
+  const maxActions = Math.max(1, ...buckets.map((b) => b.actions));
+  const slot = W / Math.max(1, buckets.length);
+
+  // Real hourly counts drawn as bars: cyan = chat messages from you, red = PC actions Taniya did
+  const bars = useMemo(
+    () =>
+      buckets.map((b, i) => {
+        const x = i * slot + slot * 0.18;
+        const w = slot * 0.64;
+        const chatH = (b.chats / maxChats) * (H - 24);
+        const actH = (b.actions / maxActions) * (H - 24);
+        return { x, w, chatH, actH };
+      }),
+    [buckets, slot, maxChats, maxActions]
+  );
 
   const handleMove = (event) => {
     const box = chartRef.current?.getBoundingClientRect();
-    if (!box) return;
-    const x = ((event.clientX - box.left) / box.width) * 100;
-    const y = ((event.clientY - box.top) / box.height) * 100;
-    setPointer({
-      x: Math.max(0, Math.min(100, x)),
-      y: Math.max(0, Math.min(100, y)),
-    });
+    if (!box || !buckets.length) return;
+    const pos = (event.clientX - box.left) / box.width;
+    setHover(Math.max(0, Math.min(buckets.length - 1, Math.floor(pos * buckets.length))));
   };
 
-  // Readout: 0 at the bottom of the chart, 100 at the top
-  const level = pointer ? Math.round(100 - pointer.y) : null;
+  const hovered = hover !== null ? buckets[hover] : null;
+  const totals = data?.totals;
 
   return (
     <section className="hud-panel metrics-panel">
@@ -56,45 +84,48 @@ export default function VisualMetrics({ backendStatus, dbStatus }) {
 
         <div
           ref={chartRef}
-          className={`signal-chart ${pointer ? 'is-hover' : ''}`}
-          aria-label="Live activity signal"
+          className="signal-chart is-real"
+          aria-label="Taniya activity in the last 24 hours"
           onMouseMove={handleMove}
-          onMouseLeave={() => setPointer(null)}
+          onMouseLeave={() => setHover(null)}
           onTouchMove={(event) => handleMove(event.touches[0])}
-          onTouchEnd={() => setPointer(null)}
+          onTouchEnd={() => setHover(null)}
         >
           <div className="signal-head">
-            <span className="live-badge">LIVE</span>
-            <span className="signal-title">Activity signal</span>
-            {pointer && <span className="signal-readout">{level}%</span>}
+            <span className="live-badge">REAL</span>
+            <span className="signal-title">Last 24 hours</span>
+            <span className="signal-readout">
+              {totals ? `${totals.chatMessages} chats · ${totals.pcActions} PC kaam · ${totals.memoriesSaved} memory` : error ? 'data nahi mila' : 'loading...'}
+            </span>
           </div>
-          <svg className="signal-svg" viewBox="0 0 480 160" preserveAspectRatio="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="signalFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#00e5ff" stopOpacity="0.35" />
-                <stop offset="100%" stopColor="#00e5ff" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            {GRID_Y.map((y) => (
-              <line key={y} x1="0" x2="480" y1={y} y2={y} className="signal-grid" />
+
+          <svg className="signal-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+            {[40, 80, 120].map((y) => (
+              <line key={y} x1="0" x2={W} y1={y} y2={y} className="signal-grid" />
             ))}
-            <g className="signal-scroll">
-              <polygon points={AREA} fill="url(#signalFill)" />
-              <polygon points={AREA_2} fill="url(#signalFill)" />
-              <polyline points={LINE} className="signal-line" />
-              <polyline points={LINE_2} className="signal-line" />
-            </g>
+            {bars.map((b, i) => (
+              <g key={i} opacity={hover === null || hover === i ? 1 : 0.45}>
+                <rect x={b.x} y={H - b.chatH} width={b.w} height={b.chatH} fill="#00e5ff" />
+                <rect x={b.x} y={H - b.actH} width={b.w / 3} height={b.actH} fill="#ff2d55" />
+              </g>
+            ))}
           </svg>
-          {pointer && (
-            <>
-              <div className="signal-cross-x" style={{ left: `${pointer.x}%` }} />
-              <div className="signal-cross-y" style={{ top: `${pointer.y}%` }} />
-              <div className="signal-cross-dot" style={{ left: `${pointer.x}%`, top: `${pointer.y}%` }} />
-            </>
+
+          {hovered && (
+            <div className="signal-tip" style={{ left: `${((hover + 0.5) / buckets.length) * 100}%` }}>
+              <strong>{hourLabel(hovered.start)}</strong>
+              <span>chat: {hovered.chats}</span>
+              <span>jawab: {hovered.replies}</span>
+              <span>PC kaam: {hovered.actions}</span>
+              <span>memory: {hovered.memories}</span>
+            </div>
           )}
+
           <div className="signal-foot">
-            <span>{pointer ? 'cursor' : 'now'}</span>
-            <span className="signal-now-dot" />
+            <span>{buckets.length ? `${hourLabel(buckets[0].start)} – ${hourLabel(buckets[buckets.length - 1].start)}` : ''}</span>
+            <span className="signal-legend">
+              <i className="legend-chat" /> chat <i className="legend-act" /> PC kaam
+            </span>
           </div>
         </div>
       </div>

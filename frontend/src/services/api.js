@@ -65,3 +65,11 @@ export async function getChatHistory(sessionId = 'default') {
   }
   return response.json();
 }
+
+export async function getActivity() {
+  const response = await fetch(`${API_BASE}/logs/activity`);
+  if (!response.ok) {
+    throw new Error('Failed to load activity');
+  }
+  return response.json();
+}
