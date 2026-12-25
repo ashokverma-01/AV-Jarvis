@@ -10,11 +10,13 @@ const MODULES = [
 ];
 
 // Photo is 1024x1024. Coordinates below are in that space.
-const EYE_LEFT = { x: 370, y: 414, w: 124, h: 66 };
-const EYE_RIGHT = { x: 530, y: 414, w: 124, h: 66 };
+const EYE_LEFT = { x: 357, y: 414, w: 150, h: 66 };
+const EYE_RIGHT = { x: 517, y: 414, w: 150, h: 66 };
 const JAW_Y = 598; // lower lip starts here; only this part moves when speaking
 const JAW_H = 130;
-const GAZE_SHIFT = { left: -22, center: 0, right: 22 };
+// Shift in photo units (about 7px on screen). The eye boxes are wider than
+// the eye plus this shift, so no part of an eye is cut off.
+const GAZE_SHIFT = { left: -36, center: 0, right: 36 };
 
 // Eyes slide sideways for gaze; the mouth opens and closes while speaking.
 // Only the eye and mouth areas move, the head stays still.
