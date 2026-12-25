@@ -136,6 +136,11 @@ export default function ChatPanel({
     [sendMessageText]
   );
 
+  // Mic problems show up as a message in the chat, not silently
+  const handleVoiceError = useCallback((message) => {
+    setMessages((prev) => [...prev, { id: Date.now(), role: 'ai', text: message }]);
+  }, []);
+
   const {
     isListening,
     isHandsFree,
@@ -147,7 +152,7 @@ export default function ChatPanel({
     toggleHandsFree,
     speak,
     stopSpeaking,
-  } = useVoiceAssistant({ onFinalTranscript: handleVoiceResult });
+  } = useVoiceAssistant({ onFinalTranscript: handleVoiceResult, onVoiceError: handleVoiceError });
 
   speakRef.current = speak;
 

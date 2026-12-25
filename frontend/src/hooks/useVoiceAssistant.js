@@ -8,7 +8,26 @@ const SILENT_CLIP =
 
 const isAndroid = /android/i.test(navigator.userAgent);
 
-export function useVoiceAssistant({ onFinalTranscript, lang = 'en-IN' }) {
+// Plain Hinglish text for each speech recognition error, shown in the chat
+export function describeVoiceError(code) {
+  switch (code) {
+    case 'aborted':
+      return null; // we stop it ourselves, not an error
+    case 'no-speech':
+      return 'Mic ko awaaz nahi mili. Mic ke paas saaf awaaz me boliye, ya Windows me sahi mic chuniye.';
+    case 'audio-capture':
+      return 'Mic device nahi mila. Windows Sound settings me input mic check kijiye.';
+    case 'not-allowed':
+    case 'service-not-allowed':
+      return 'Mic ki permission nahi hai. Address bar me mic ko Allow kijiye.';
+    case 'network':
+      return 'Speech service se connect nahi ho paya. Internet check kijiye.';
+    default:
+      return `Mic me error aaya: ${code || 'unknown'}`;
+  }
+}
+
+export function useVoiceAssistant({ onFinalTranscript, onVoiceError, lang = 'en-IN' }) {
   const [isListening, setIsListening] = useState(false);
   const [isHandsFree, setIsHandsFree] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -20,6 +39,10 @@ export function useVoiceAssistant({ onFinalTranscript, lang = 'en-IN' }) {
   const isReplyingRef = useRef(false); // from asking for the voice until it has finished
 
   handsFreeRef.current = isHandsFree;
+
+  // Kept in a ref so the speech setup does not restart when this callback changes
+  const errorRef = useRef(onVoiceError);
+  errorRef.current = onVoiceError;
 
   useEffect(() => {
     const SpeechRecognition =
@@ -47,10 +70,12 @@ export function useVoiceAssistant({ onFinalTranscript, lang = 'en-IN' }) {
       }
     };
 
-    recognition.onerror = () => {
+    recognition.onerror = (event) => {
       if (!handsFreeRef.current) {
         setIsListening(false);
       }
+      const message = describeVoiceError(event?.error);
+      if (message) errorRef.current?.(message);
     };
 
     recognition.onend = () => {
