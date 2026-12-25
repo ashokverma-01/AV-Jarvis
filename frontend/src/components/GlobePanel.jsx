@@ -28,7 +28,8 @@ const TELEMETRY_FEED = [
 
 // One full sway every 14 seconds, driven by JS so it runs on every screen.
 const SWAY_MS = 14000;
-const SWAY_PX = 50;
+// Amplitude in percent of the photo width, so it scales with the globe size.
+const SWAY_PCT = 6.25;
 
 export default function GlobePanel() {
   const earthRef = useRef(null);
@@ -37,8 +38,8 @@ export default function GlobePanel() {
     let frame;
     const start = performance.now();
     const tick = (now) => {
-      const x = SWAY_PX * Math.sin(((now - start) / SWAY_MS) * Math.PI * 2);
-      if (earthRef.current) earthRef.current.style.transform = `translateX(${x.toFixed(2)}px)`;
+      const x = SWAY_PCT * Math.sin(((now - start) / SWAY_MS) * Math.PI * 2);
+      if (earthRef.current) earthRef.current.style.transform = `translateX(${x.toFixed(2)}%)`;
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);

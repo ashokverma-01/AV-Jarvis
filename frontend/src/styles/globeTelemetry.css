@@ -7,20 +7,19 @@
 }
 
 /* globe */
+/* globe stage: square that scales with the screen height */
 .gt-globe {
   position: relative;
-  height: 196px;
-  margin: 6px 0 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: clamp(120px, 24vh, 200px);
+  aspect-ratio: 1 / 1;
+  margin: 4px auto 6px;
+  flex: 0 0 auto;
 }
 
 /* photo globe: image is cropped to the sphere, so only the planet shows */
 .gt-earth {
-  position: relative;
-  width: 180px;
-  height: 180px;
+  position: absolute;
+  inset: 0;
   border-radius: 50%;
   overflow: hidden;
   background: #02060f;
@@ -32,10 +31,11 @@
   position: absolute;
   /* image is 960x538; globe centre (480, 268) scaled to (400, 223), radius 157px.
      The 90px window stays inside the globe while the photo drifts, so no edges show. */
-  width: 800px;
+  /* percentages of the globe circle, so the photo scales with it (800px / 180px etc.) */
+  width: 444.44%;
   height: auto;
-  left: -310px;
-  top: -133px;
+  left: -172.22%;
+  top: -73.89%;
   max-width: none;
   pointer-events: none;
 }
@@ -47,8 +47,7 @@
 
 .gt-orbit {
   position: absolute;
-  width: 196px;
-  height: 196px;
+  inset: -8px;
   border-radius: 50%;
   border: 1px dashed rgba(255, 45, 85, 0.55);
   pointer-events: none;
@@ -182,5 +181,30 @@
   .gt-dot,
   .gt-live i {
     animation: none;
+  }
+}
+
+/* shorter laptop screens: tighter feed and footer so nothing gets cut */
+@media (max-height: 900px) {
+  .gt-feed {
+    gap: 6px;
+  }
+
+  .gt-item {
+    padding: 6px 8px 6px 10px;
+  }
+
+  .gt-item-title {
+    font-size: 11px;
+  }
+
+  .gt-item-desc {
+    font-size: 10.5px;
+    line-height: 1.35;
+  }
+
+  .gt-foot {
+    margin-top: 8px;
+    padding-top: 6px;
   }
 }
