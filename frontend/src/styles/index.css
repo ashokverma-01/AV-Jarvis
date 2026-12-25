@@ -237,7 +237,7 @@ body {
 
 .center-col {
   display: grid;
-  grid-template-rows: 1.25fr 1fr;
+  grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr);
   gap: 12px;
   min-height: 0;
 }

@@ -30,13 +30,20 @@
 
 .gt-earth img {
   position: absolute;
-  /* image is 960x538, globe centre (480, 268) and radius 189; scaled to 90px radius */
-  width: 455px;
+  /* image is 960x538; globe centre (480, 268) scaled to (400, 223), radius 157px.
+     The 90px window stays inside the globe while the photo drifts, so no edges show. */
+  width: 800px;
   height: auto;
-  left: -137px;
-  top: -37px;
+  left: -310px;
+  top: -133px;
   max-width: none;
   pointer-events: none;
+  animation: gtDrift 14s ease-in-out infinite alternate;
+}
+
+@keyframes gtDrift {
+  from { transform: translateX(50px); }
+  to { transform: translateX(-50px); }
 }
 
 .gt-orbit {
@@ -172,6 +179,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .gt-earth,
+  .gt-earth img,
   .gt-orbit,
   .gt-dot,
   .gt-live i {
