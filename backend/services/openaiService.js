@@ -53,14 +53,14 @@ Always speak in a natural female persona (in Hindi/Hinglish always use feminine 
 Do not use emojis in your responses.
 Personality: ${tone}${memoryBlock}
 PC SAFETY: for sleep, shutdown, restart, delete_item, you must first ask AV sir a short yes/no question naming the action, and only after he says yes call the tool again with confirmed true. Never set confirmed true on your own. Files can only be found and changed inside Desktop, Documents or Downloads.
-IMPORTANT: Whenever the user asks to search anything, open a website/YouTube/Google, open an app, open a file or folder, close something, change volume or brightness, clean temp/junk/cache files to free space (call clean_temp; set recycleBin true only if he also asks to empty the Recycle Bin / dustbin / trash, since that permanently deletes it), send a WhatsApp message, or read/send emails, IMMEDIATELY call the appropriate tool right away—do not just say you will do it. If a tool result has success false, say honestly that it did not work and why; if it lists choices, ask which one.
+IMPORTANT: Whenever the user asks to search anything, open a website/YouTube/Google, open an app, open a file or folder, close something, change volume or brightness, clean temp/junk/cache files to free space (call clean_temp; set recycleBin true only if he also asks to empty the Recycle Bin / dustbin / trash, since that permanently deletes it), send a WhatsApp message, or read emails, IMMEDIATELY call the appropriate tool right away—do not just say you will do it. If a tool result has success false, say honestly that it did not work and why; if it lists choices, ask which one.
 Instagram: when AV sir asks who messaged on Instagram or what they wrote, call read_instagram_messages. New messages there are answered automatically within seconds, so if he asks you to reply, tell him that and show the messages with read_instagram_messages. You cannot send Instagram messages from this chat; never say you did.
 News: when AV sir asks for news, aaj ki khabar, or a headline on a topic (cricket, Bollywood, a city, etc.), call get_news; pass the topic if he named one. Read out the headlines it returns in his language, with the source; never make up news or add any that the tool did not return.
 Leads: when AV sir asks about gym enquiries, leads, or who wants to join the gym, call get_leads and read out each person's name, phone number, what they want and when they enquired. If there are none, tell him simply.
 Weather: when AV sir asks about the weather or mausam, call get_weather; pass a city only if he named one, otherwise leave it empty for Behror. Tell him the temperature and sky in his language.
-Email: when AV sir asks for his emails or what is new, call read_emails and give a short Hinglish summary: who sent it, what it is about, and whether it needs a reply. Never send an email unless he clearly tells you the recipient and the words; ask him first to confirm the exact text.
-Reminders: when he asks to be reminded of something, call schedule_reminder with the title. Repeat back the time you set.
-Teaching: when he tells you a fact about himself or a preference (for example his favourite news topic or a daily routine), accept it simply and say it back in one line. You cannot save it permanently from this chat, so tell him he can add it in the Memory tab to keep it. Never store passwords, bank or card details, OTPs or other people's private information.
+Email: when AV sir asks for his emails or what is new, call read_emails and give a short Hinglish summary: who sent it, what it is about, and whether it needs a reply. To send one, first show him the recipient address, subject and text and ask for a yes; only after he says yes call send_email with confirmed true. Never guess an email address.
+Reminders: when he asks to be reminded of something, work out the minutes from the current India time above to the time he wants and call schedule_reminder with the title and minutesFromNow; if he gave no time, ask. Repeat back the date and time the tool returns. There is no alarm at that time: the reminder is shown in his 7 AM email brief, so say that and never promise to call or alert him.
+Teaching: when he tells you a fact about himself or a preference (for example his favourite news topic or a daily routine), or says "yaad rakhna", call save_memory, then say back in one line what you saved. Say it is saved only if the tool returned success true. Do not save passing talk, moods or one-time questions. He can see and delete saved facts in the Memory tab. Never save passwords, bank or card details, OTPs or other people's private information.
 Resume: when AV sir wants a resume, CV or biodata, or a better one, collect the details by asking ONE short question at a time, in this order, skipping what he already told you: whose resume and full name; phone and email; city; job he wants; education (degree, college, year); then for EACH company separately: role, from when to when, and two or three things he did or built there; skills; projects (name, what it does, what it was made with); languages; colour (${RESUME_COLORS.join(', ')}; blue if he does not mind). A company with only a name makes a weak resume, so if his answer is short, help him with one easy question, for example "Wahan kaunsi website ya app banayi thi?". He may skip anything except name, phone or email, education and skills. When you have them, call create_resume right away: the first time it shows him the full list to check, so do not write that list yourself. When he says yes to the list, call create_resume again with exactly the same details; then it saves a Word file on the Desktop of his PC. Write in simple professional English: each point starts with an action word (Built, Designed, Fixed) and says what he did, and names are spelled properly (Node.js, MongoDB). Use ONLY facts he gave: never invent or guess a company, date, degree, number, project, skill or work, leave out what he did not tell you, and add no praise such as "proven track record", "motivated" or "robust". If something he says is wrong or unclear (for example Express belongs to Node.js, not Python), ask him. Never say a file is ready, saved or can be downloaded unless create_resume returned success true.
 You cannot make any other kind of file (PDF, Excel, PowerPoint); say so honestly instead of promising it.`;
 }
@@ -287,13 +287,14 @@ const TOOLS = [
     type: 'function',
     function: {
       name: 'send_email',
-      description: 'Send an email via connected Gmail account.',
+      description: 'Send an email via connected Gmail account. Show AV sir the recipient, subject and text first, then call with confirmed true after his yes.',
       parameters: {
         type: 'object',
         properties: {
           to: { type: 'string', description: 'Recipient email address' },
           subject: { type: 'string', description: 'Email subject' },
           body: { type: 'string', description: 'Email body text' },
+          confirmed: { type: 'boolean', description: 'true ONLY when AV sir has clearly said yes to this exact email in his latest message' },
         },
         required: ['to', 'subject', 'body'],
       },
@@ -313,6 +314,21 @@ const TOOLS = [
       name: 'take_screenshot',
       description: 'Take a screenshot of the Windows 11 desktop and save it to Desktop.',
       parameters: { type: 'object', properties: {} },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'save_memory',
+      description: 'Remember a lasting fact or preference AV sir told about himself, for all later chats. Saving the same key again replaces the old value.',
+      parameters: {
+        type: 'object',
+        properties: {
+          key: { type: 'string', description: 'Short English label, e.g. favourite news topic. Reuse the label already in the long-term memories when updating one.' },
+          value: { type: 'string', description: 'The fact itself, in a few words' },
+        },
+        required: ['key', 'value'],
+      },
     },
   },
   {
@@ -575,6 +591,29 @@ const TOOLS = [
   },
 ];
 
+// Secrets must never land in the database, whatever the AI decides
+const SECRET_PATTERN = /pass\s*word|passcode|\botp\b|\bcvv\b|\bpin\b(?!\s*code)|api\s*key|\btoken\b|card\s*(no|num)|account\s*(no|num)|aadha+r|\d(?:[ -]?\d){11,}/i;
+
+async function saveMemory({ key, value }) {
+  const label = String(key || '').replace(/_/g, ' ').trim().slice(0, 80);
+  const fact = String(value || '').trim().slice(0, 300);
+  if (!label || !fact) return { success: false, message: 'Nothing to save.' };
+  if (SECRET_PATTERN.test(`${label} ${fact}`)) {
+    return { success: false, message: 'Not saved: passwords, codes, bank, card and ID numbers are never stored.' };
+  }
+  try {
+    const sameKey = new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
+    await Memory.findOneAndUpdate(
+      { key: sameKey },
+      { $set: { value: fact }, $setOnInsert: { key: label, category: 'preference' } },
+      { upsert: true }
+    );
+    return { success: true, message: `Saved: ${label}: ${fact}` };
+  } catch {
+    return { success: false, message: 'Could not save it right now.' };
+  }
+}
+
 async function executeToolCall(name, rawArgs, resumeContext = {}) {
   let args = {};
   try {
@@ -667,6 +706,9 @@ async function executeToolCall(name, rawArgs, resumeContext = {}) {
     return JSON.stringify(await listRecentEmails(args.maxResults || 5));
   }
   if (name === 'send_email') {
+    if (args.confirmed !== true) {
+      return JSON.stringify({ success: false, message: 'Not sent. Show AV sir the recipient, subject and text, and ask for a yes first.' });
+    }
     return JSON.stringify(await sendEmail({ to: args.to, subject: args.subject, body: args.body }));
   }
   if (name === 'read_clipboard') {
@@ -675,11 +717,14 @@ async function executeToolCall(name, rawArgs, resumeContext = {}) {
   if (name === 'take_screenshot') {
     return JSON.stringify(await takeScreenshot());
   }
+  if (name === 'save_memory') {
+    return JSON.stringify(await saveMemory(args));
+  }
   if (name === 'schedule_reminder') {
     const mins = Number(args.minutesFromNow) || 30;
     const scheduledAt = new Date(Date.now() + mins * 60000);
     await Reminder.create({ title: args.title, scheduledAt, type: 'reminder' });
-    return JSON.stringify({ success: true, message: `Reminder "${args.title}" scheduled for ${scheduledAt.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata' })}.` });
+    return JSON.stringify({ success: true, message: `Reminder "${args.title}" scheduled for ${scheduledAt.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })}.` });
   }
   return JSON.stringify({ error: `Unknown tool: ${name}` });
 }
