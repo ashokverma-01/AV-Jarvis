@@ -63,12 +63,17 @@ export default function VisualMetrics({ backendStatus, dbStatus, active = true }
 
   const maxChats = Math.max(1, ...buckets.map((b) => b.chats));
   const maxActions = Math.max(1, ...buckets.map((b) => b.actions));
+  const maxConvs = Math.max(1, ...buckets.map((b) => b.conversations || 0));
+  const maxMems = Math.max(1, ...buckets.map((b) => b.memories));
   const maxTotal = Math.max(1, ...buckets.map((b) => b.chats + b.actions));
 
   const xAt = (i) => PAD + (i * (W - PAD * 2)) / Math.max(1, n - 1);
   const yAt = (v, max) => H - PAD - (v / max) * (H - PAD * 2);
   const chatPts = buckets.map((b, i) => [xAt(i), yAt(b.chats, maxChats)]);
   const actPts = buckets.map((b, i) => [xAt(i), yAt(b.actions, maxActions)]);
+
+  const convPts = buckets.map((b, i) => [xAt(i), yAt(b.conversations || 0, maxConvs)]);
+  const memPts = buckets.map((b, i) => [xAt(i), yAt(b.memories, maxMems)]);
 
   const handleMove = (event) => {
     const box = chartRef.current?.getBoundingClientRect();
@@ -118,6 +123,8 @@ export default function VisualMetrics({ backendStatus, dbStatus, active = true }
             <span className="nx-legend">
               <i className="nx-lg-chat" />CHAT
               <i className="nx-lg-act" />PC KAAM
+              <i className="nx-lg-conv" />CONVERSATIONS
+              <i className="nx-lg-mem" />MEMORY
             </span>
           </div>
 
@@ -142,6 +149,8 @@ export default function VisualMetrics({ backendStatus, dbStatus, active = true }
                   <path d={areaPath(actPts)} fill="url(#nx-fill-act)" />
                   <path d={smoothPath(chatPts)} className="nx-line nx-line-chat" />
                   <path d={smoothPath(actPts)} className="nx-line nx-line-act" />
+                  <path d={smoothPath(convPts)} className="nx-line nx-line-conv" />
+                  <path d={smoothPath(memPts)} className="nx-line nx-line-mem" />
                 </>
               )}
               {hovered && <line x1={xAt(hover)} x2={xAt(hover)} y1="0" y2={H} className="nx-cross" />}
@@ -151,10 +160,13 @@ export default function VisualMetrics({ backendStatus, dbStatus, active = true }
               <>
                 <span className="nx-dot nx-dot-chat" style={{ left: `${(xAt(hover) / W) * 100}%`, top: `${(yAt(hovered.chats, maxChats) / H) * 100}%` }} />
                 <span className="nx-dot nx-dot-act" style={{ left: `${(xAt(hover) / W) * 100}%`, top: `${(yAt(hovered.actions, maxActions) / H) * 100}%` }} />
+                <span className="nx-dot nx-dot-conv" style={{ left: `${hoverPct}%`, top: `${(yAt(hovered.conversations || 0, maxConvs) / H) * 100}%` }} />
+                <span className="nx-dot nx-dot-mem" style={{ left: `${hoverPct}%`, top: `${(yAt(hovered.memories, maxMems) / H) * 100}%` }} />
                 <div className="nx-tip" style={{ left: `${hoverPct}%` }}>
                   <strong>{dateLabel(hovered.start)}</strong>
                   <span>chat {hovered.chats} · jawab {hovered.replies}</span>
                   <span>PC kaam {hovered.actions} · memory {hovered.memories}</span>
+                  <span>conversations {hovered.conversations || 0}</span>
                 </div>
               </>
             )}

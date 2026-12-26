@@ -28,6 +28,7 @@ router.get('/activity', async (req, res, next) => {
       start: firstDay + i * DAY_MS,
       chats: 0,
       replies: 0,
+      conversations: 0,
       actions: 0,
       memories: 0,
     }));
@@ -48,13 +49,16 @@ router.get('/activity', async (req, res, next) => {
       ]);
 
     for (const conv of conversations) {
+      const activeDays = new Set(); // a conversation counts once on each day it was used
       for (const msg of conv.messages || []) {
         if (!msg.createdAt || new Date(msg.createdAt) < since) continue;
         const i = indexOf(msg.createdAt);
         if (i < 0) continue;
+        activeDays.add(i);
         if (msg.role === 'user') buckets[i].chats += 1;
         if (msg.role === 'assistant') buckets[i].replies += 1;
       }
+      activeDays.forEach((i) => { buckets[i].conversations += 1; });
     }
     for (const item of actions) {
       const i = indexOf(item.createdAt);

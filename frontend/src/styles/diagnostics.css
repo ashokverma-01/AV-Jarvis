@@ -117,6 +117,8 @@
 }
 .nx-lg-chat { background: #00e5ff; color: #00e5ff; }
 .nx-lg-act { background: #ff2d55; color: #ff2d55; }
+.nx-lg-conv { background: #a78bfa; color: #a78bfa; }
+.nx-lg-mem { background: var(--danger-amber); color: var(--danger-amber); }
 
 .nx-plot {
   position: relative;
@@ -156,6 +158,15 @@
   filter: drop-shadow(0 0 4px rgba(255, 45, 85, 0.85));
 }
 
+.nx-line-conv {
+  stroke: #a78bfa;
+  filter: drop-shadow(0 0 4px rgba(167, 139, 250, 0.85));
+}
+.nx-line-mem {
+  stroke: var(--danger-amber);
+  filter: drop-shadow(0 0 4px var(--danger-amber));
+}
+
 .nx-cross {
   stroke: rgba(255, 255, 255, 0.35);
   stroke-width: 1;
@@ -173,6 +184,8 @@
 }
 .nx-dot-chat { background: #00e5ff; box-shadow: 0 0 10px #00e5ff; }
 .nx-dot-act { background: #ff2d55; box-shadow: 0 0 10px #ff2d55; }
+.nx-dot-conv { background: #a78bfa; box-shadow: 0 0 10px #a78bfa; }
+.nx-dot-mem { background: var(--danger-amber); box-shadow: 0 0 10px var(--danger-amber); }
 
 .nx-tip {
   position: absolute;
