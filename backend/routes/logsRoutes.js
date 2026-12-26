@@ -14,21 +14,26 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-// Real counts for the last 24 hours, one bucket per hour (IST), plus all-time totals.
+// Real counts for the last 7 days including today, one bucket per IST day, plus all-time totals.
 // Nothing here is made up: every number is counted from the stored records.
 router.get('/activity', async (req, res, next) => {
   try {
-    const HOURS = 24;
-    const now = Date.now();
-    const since = new Date(now - HOURS * 3600 * 1000);
-    const buckets = Array.from({ length: HOURS }, (_, i) => {
-      const start = new Date(now - (HOURS - 1 - i) * 3600 * 1000);
-      start.setMinutes(0, 0, 0);
-      return { start: start.getTime(), chats: 0, replies: 0, actions: 0, memories: 0 };
-    });
+    const DAYS = 7;
+    const DAY_MS = 24 * 3600 * 1000;
+    const IST_MS = 5.5 * 3600 * 1000; // the server runs on UTC, so days are cut at IST midnight by hand
+    const today = Math.floor((Date.now() + IST_MS) / DAY_MS) * DAY_MS - IST_MS;
+    const firstDay = today - (DAYS - 1) * DAY_MS;
+    const since = new Date(firstDay);
+    const buckets = Array.from({ length: DAYS }, (_, i) => ({
+      start: firstDay + i * DAY_MS,
+      chats: 0,
+      replies: 0,
+      actions: 0,
+      memories: 0,
+    }));
     const indexOf = (time) => {
-      const hourStart = new Date(time).setMinutes(0, 0, 0);
-      return buckets.findIndex((b) => b.start === hourStart);
+      const i = Math.floor((new Date(time).getTime() - firstDay) / DAY_MS);
+      return i < DAYS ? i : -1;
     };
 
     const [conversations, actions, memories, totalChats, totalMemories, totalActions, totalConversations] =
@@ -61,7 +66,7 @@ router.get('/activity', async (req, res, next) => {
     }
 
     res.json({
-      hours: HOURS,
+      days: DAYS,
       buckets: buckets.map((b) => ({ ...b, start: new Date(b.start).toISOString() })),
       totals: {
         chatMessages: totalChats[0]?.n || 0,

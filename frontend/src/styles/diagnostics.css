@@ -197,13 +197,20 @@
   letter-spacing: 0.1em;
 }
 
+/* day names, each centred under its own point */
 .nx-chart-foot {
-  display: flex;
-  justify-content: space-between;
-  font-size: 9px;
-  letter-spacing: 0.12em;
-  color: #6b7f9c;
+  position: relative;
+  flex: none;
+  height: 14px;
+  font-size: 10px;
+  line-height: 14px;
+  color: #8fa3bf;
   margin-top: 2px;
+}
+.nx-chart-foot span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
 }
 
 /* bottom row: equalizer + hex status */
@@ -314,7 +321,6 @@
   }
 
   .nx-tile-hint,
-  .nx-chart-foot,
   .nx-eq-wrap {
     display: none;
   }

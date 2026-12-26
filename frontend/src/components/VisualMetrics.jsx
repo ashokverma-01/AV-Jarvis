@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Activity } from 'lucide-react';
 import { getActivity } from '../services/api.js';
 import '../styles/diagnostics.css';
@@ -8,8 +8,12 @@ const W = 480;
 const H = 130;
 const PAD = 10;
 
-function hourLabel(iso) {
-  return new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+function dayLabel(iso) {
+  return new Date(iso).toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'Asia/Kolkata' });
+}
+
+function dateLabel(iso) {
+  return new Date(iso).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
 }
 
 // Smooth curve through points, horizontal control handles (no overshoot).
@@ -55,10 +59,7 @@ export default function VisualMetrics({ backendStatus, dbStatus, active = true }
   const totals = data?.totals;
   const n = buckets.length;
 
-  const day = useMemo(
-    () => buckets.reduce((sum, b) => ({ chats: sum.chats + b.chats, actions: sum.actions + b.actions }), { chats: 0, actions: 0 }),
-    [buckets]
-  );
+  const today = buckets[n - 1] || { chats: 0, actions: 0 };
 
   const maxChats = Math.max(1, ...buckets.map((b) => b.chats));
   const maxActions = Math.max(1, ...buckets.map((b) => b.actions));
@@ -80,8 +81,8 @@ export default function VisualMetrics({ backendStatus, dbStatus, active = true }
   const hoverPct = hover !== null && n > 1 ? (xAt(hover) / W) * 100 : 0;
 
   const tiles = [
-    { label: 'Chat messages', value: totals?.chatMessages, hint: `${day.chats} aaj`, color: 'var(--neon-cyan)' },
-    { label: 'PC kaam', value: totals?.pcActions, hint: `${day.actions} aaj`, color: 'var(--danger-red)' },
+    { label: 'Chat messages', value: totals?.chatMessages, hint: `${today.chats} aaj`, color: 'var(--neon-cyan)' },
+    { label: 'PC kaam', value: totals?.pcActions, hint: `${today.actions} aaj`, color: 'var(--danger-red)' },
     { label: 'Conversations', value: totals?.conversations, hint: 'alag sessions', color: '#a78bfa' },
     { label: 'Memory saved', value: totals?.memoriesSaved, hint: 'Taniya ne yaad rakha', color: 'var(--danger-amber)' },
   ];
@@ -113,7 +114,7 @@ export default function VisualMetrics({ backendStatus, dbStatus, active = true }
           onTouchEnd={() => setHover(null)}
         >
           <div className="nx-chart-head">
-            <span>Last 24 hours</span>
+            <span>Last 7 days</span>
             <span className="nx-legend">
               <i className="nx-lg-chat" />CHAT
               <i className="nx-lg-act" />PC KAAM
@@ -151,7 +152,7 @@ export default function VisualMetrics({ backendStatus, dbStatus, active = true }
                 <span className="nx-dot nx-dot-chat" style={{ left: `${(xAt(hover) / W) * 100}%`, top: `${(yAt(hovered.chats, maxChats) / H) * 100}%` }} />
                 <span className="nx-dot nx-dot-act" style={{ left: `${(xAt(hover) / W) * 100}%`, top: `${(yAt(hovered.actions, maxActions) / H) * 100}%` }} />
                 <div className="nx-tip" style={{ left: `${hoverPct}%` }}>
-                  <strong>{hourLabel(hovered.start)}</strong>
+                  <strong>{dateLabel(hovered.start)}</strong>
                   <span>chat {hovered.chats} · jawab {hovered.replies}</span>
                   <span>PC kaam {hovered.actions} · memory {hovered.memories}</span>
                 </div>
@@ -160,19 +161,22 @@ export default function VisualMetrics({ backendStatus, dbStatus, active = true }
           </div>
 
           <div className="nx-chart-foot">
-            <span>{n ? hourLabel(buckets[0].start) : ''}</span>
-            <span>{n ? hourLabel(buckets[n - 1].start) : ''}</span>
+            {buckets.map((b, i) => (
+              <span key={b.start} style={{ left: `${(xAt(i) / W) * 100}%` }}>
+                {i === n - 1 ? 'Aaj' : dayLabel(b.start)}
+              </span>
+            ))}
           </div>
         </div>
 
         <div className="nx-foot">
           <div className="nx-eq-wrap">
-            <span className="nx-eq-label">// hourly signal</span>
+            <span className="nx-eq-label">// daily signal</span>
             <div className="nx-eq">
               {buckets.map((b, i) => (
                 <i
                   key={b.start || i}
-                  title={`${hourLabel(b.start)} · ${b.chats + b.actions}`}
+                  title={`${dateLabel(b.start)} · ${b.chats + b.actions}`}
                   style={{
                     height: `${Math.max(6, ((b.chats + b.actions) / maxTotal) * 100)}%`,
                     '--h': `${190 + (155 * i) / Math.max(1, n - 1)}`,

@@ -26,10 +26,15 @@
   border-radius: 16px;
 }
 
-/* desktop: a bit larger photo, scales with the screen height */
+/* cqw below = width of this card, which is narrow on small laptops */
+.avatar-card {
+  container-type: inline-size;
+}
+
+/* desktop: scales with the screen height, but never wider than the card */
 .avatar-face {
-  width: clamp(190px, 34vh, 300px);
-  height: clamp(190px, 34vh, 300px);
+  width: min(clamp(190px, 34vh, 300px), 100cqw);
+  height: min(clamp(190px, 34vh, 300px), 100cqw);
 }
 
 /* neon rings behind the photo */
@@ -39,7 +44,7 @@
   left: 50%;
   transform: translate(-50%, -50%);
   /* follow the photo size on desktop too, so the rings never run past a short card */
-  width: calc(clamp(190px, 34vh, 300px) * 1.1);
+  width: calc(min(clamp(190px, 34vh, 300px), 100cqw) * 1.1);
   aspect-ratio: 1 / 1;
   height: auto;
   pointer-events: none;
